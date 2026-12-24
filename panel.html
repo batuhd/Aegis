@@ -64,6 +64,20 @@
   input[type=radio], input[type=checkbox] { width:18px; height:18px; margin:0; accent-color:var(--accent); flex:none; }
   .set img, .set .l { width:36px; height:36px; border-radius:8px; flex:none; }
   .set .l { display:grid; place-items:center; background:var(--hover); font-weight:600; }
+  /* Hakkında: açılır hikâye */
+  .tale { border-top:1px solid #323036; }
+  .tale summary { cursor:pointer; }
+  .tale summary:hover { background:var(--raise); }
+  .tale:not([open]) summary { border-radius:0 0 14px 14px; }
+  .tale[open] summary { border-radius:0; }
+  .tale summary svg { transition:transform .15s; }
+  .tale[open] summary svg { transform:rotate(90deg); }
+  .tale > img { display:block; width:100%; height:190px; object-fit:cover; }
+  .tale > div { padding:8px 18px 22px; }
+  .tale h3 { margin:18px 0 8px; font-size:15px; font-weight:600; }
+  .tale > div p { margin:0 0 12px; color:var(--text); font-size:14px; line-height:1.65; }
+  .tale > div button { margin-top:6px; color:var(--muted); font-size:13px; text-decoration:underline; text-underline-offset:3px; }
+  .tale > div button:hover { color:var(--text); }
   .set.about img { width:56px; height:56px; border-radius:0; } .set.about div { font-size:20px; font-weight:600; } .set.about p { font-weight:400; }
   .acts { display:flex; gap:8px; margin-top:10px; align-items:center; }
   .set > .acts { flex:none; margin:0; }
@@ -377,8 +391,26 @@
       const link = (name, sub, url) => { const b = btn('', () => data.call('link', url), 'set'); b.append(text(name, sub)); b.insertAdjacentHTML('beforeend', svg('<path d="M9.5 2.5h4v4M13.5 2.5L8 8M6.5 3.5h-3v9h9v-3"/>')); return b; };
       const logo = el('img');
       logo.src = 'assets/logo-256.png'; logo.alt = '';
+      // docs/HIKAYE.md ile aynı metin
+      const row = el('summary', 'set', text(tr('Aegis ve Sinope\'nin hikâyesi'), tr('Kalkan, yemin ve aşk.'))), roses = el('img');
+      row.insertAdjacentHTML('beforeend', svg('<path d="M6 3.500L10.500 8 6 12.500"/>'));
+      roses.src = 'assets/flowers.jpg'; roses.alt = ''; roses.loading = 'lazy';
+      const tale = el('details', 'tale', row, roses, el('div', '',
+        el('h3', '', tr('Kalkan ve yemin')),
+        el('p', '', tr('Homeros, Zeus\'u sık sık "aegis taşıyan" diye anar. Aegis onun kalkanıdır. Kaldırıp salladığında İda Dağı buluta gömülür, ordular dağılır. Arada bir kızı Athena\'ya da ödünç verir.')),
+        el('p', '', tr('Aynı Zeus, ırmak tanrısı Asopos\'un kızı Sinope\'ye âşık olur ve yemin eder: "En çok ne istiyorsan senin olacak." Cevabın kendisi olacağını sanmış olmalı. Sinope kimsenin olmamayı ister. Yemin yemindir, orduları dağıtan tanrı geri çekilir.')),
+        el('p', '', tr('Sonra Apollon gelir, sonra Halys, yani Kızılırmak. İkisi de aynı cevabı alır.')),
+        el('p', '', tr('Karadeniz kıyısındaki Sinop adını ondan alır. Bu tarayıcı da adını kalkandan aldı, inadını Sinope\'den.')),
+        el('h3', '', tr('Aşka dair')),
+        el('p', '', tr('Sinope\'nin hikâyesinde eksik olan aşk değildi, ona üç tanrı âşık oldu. Eksik olan, içlerinden birinin cevabı gerçekten merak etmesiydi.')),
+        el('p', '', tr('Aşk sorduğu için güzeldir. Kapıyı çalar ve bekler. Bazen kapı açılır. Bazen de günün birinde cevap değişir. Bu, sorunun boşuna sorulduğu anlamına gelmez.')),
+        el('p', '', tr('İnternet ise pek sormaz. Kiminle yazıştığını, gece üçte neyi aradığını, aynı şarkıyı kaç kere üst üste dinlediğini alır, geçer. Oysa bunlar insanın ancak güvendiği birine anlatacağı şeylerdir. Anlatmanın değeri de buradan gelir: kime anlatacağını sen seçersin.')),
+        el('p', '', tr('Aegis bu seçimi sana bırakır.')),
+        el('p', '', tr('Yeni sekmede açan gülleri Daniel Seghers 17. yüzyılda boyadı. Güllerin kendisi o hafta solmuştur. Resimleri hâlâ burada, her yeni sekmede bir daha açıyorlar.')),
+        el('p', '', tr('Aegis istersen bütün geçmişini siler. Hatırladıklarına karışmaz.')),
+        btn(tr('Kaynak: Rodoslu Apollonios, Argonautika, 2. kitap'), () => data.call('link', 'https://www.theoi.com/Nymphe/NympheSinope.html'), '')));
       return [
-        el('div', 'sheet', el('div', 'set about', logo, text('Aegis', tr('Sürüm {0} (64 bit)', v.version)))),
+        el('div', 'sheet', el('div', 'set about', logo, text('Aegis', tr('Sürüm {0} (64 bit)', v.version))), tale),
         ...section(tr('Geliştiren')),
         el('div', 'sheet',
           link('Batuhan Dede', 'batuhdede.me', 'https://batuhdede.me/'),

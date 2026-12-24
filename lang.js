@@ -186,6 +186,22 @@ exports.en = {
   'Çoğalt': 'Duplicate', 'Sesi aç': 'Unmute', 'Sesi kapat': 'Mute', 'Kapat': 'Close', 'Diğer sekmeleri kapat': 'Close other tabs', 'Sağdaki sekmeleri kapat': 'Close tabs to the right', 'Kapatılan sekmeyi aç': 'Reopen closed tab', 'Web sayfası': 'Web page', 'Sayfa kaydedilemedi': 'Couldn\'t save the page',
   // şifre hataları
   'Mevcut şifre yanlış': 'Current password is wrong', 'En az 8 karakter': 'At least 8 characters', 'En az 8 karakter olmalı': 'Must be at least 8 characters', 'İkinci şifreyle aynı olamaz': 'Can\'t be the same as the second password', 'En az 4 karakter olmalı': 'Must be at least 4 characters', 'Mevcut şifreyle aynı olamaz': 'Can\'t be the same as the current password',
+  // Hakkında: hikâye (docs/STORY.md ile aynı metin)
+  'Aegis ve Sinope\'nin hikâyesi': 'The story of Aegis and Sinope',
+  'Kalkan, yemin ve aşk.': 'A shield, an oath, and love.',
+  'Kalkan ve yemin': 'The shield and the oath',
+  'Homeros, Zeus\'u sık sık "aegis taşıyan" diye anar. Aegis onun kalkanıdır. Kaldırıp salladığında İda Dağı buluta gömülür, ordular dağılır. Arada bir kızı Athena\'ya da ödünç verir.': 'Homer often calls Zeus "the aegis-bearer". The aegis is his shield. When he raises it and shakes it, Mount Ida disappears into cloud and armies scatter. Now and then he lends it to his daughter Athena.',
+  'Aynı Zeus, ırmak tanrısı Asopos\'un kızı Sinope\'ye âşık olur ve yemin eder: "En çok ne istiyorsan senin olacak." Cevabın kendisi olacağını sanmış olmalı. Sinope kimsenin olmamayı ister. Yemin yemindir, orduları dağıtan tanrı geri çekilir.': 'The same Zeus falls in love with Sinope, daughter of the river god Asopus, and swears an oath: "Whatever you want most will be yours." He must have thought the answer would be him. Sinope asks to belong to no one. An oath is an oath, and the god who scatters armies steps back.',
+  'Sonra Apollon gelir, sonra Halys, yani Kızılırmak. İkisi de aynı cevabı alır.': 'Then Apollo comes, and after him Halys, the river now called Kızılırmak. They both get the same answer.',
+  'Karadeniz kıyısındaki Sinop adını ondan alır. Bu tarayıcı da adını kalkandan aldı, inadını Sinope\'den.': 'The city of Sinop, on the Black Sea coast, is named after her. This browser got its name from the shield, and its stubbornness from Sinope.',
+  'Aşka dair': 'On love',
+  'Sinope\'nin hikâyesinde eksik olan aşk değildi, ona üç tanrı âşık oldu. Eksik olan, içlerinden birinin cevabı gerçekten merak etmesiydi.': 'Love was never what Sinope\'s story lacked. Three gods fell in love with her. What it lacked was one of them who truly wanted to know her answer.',
+  'Aşk sorduğu için güzeldir. Kapıyı çalar ve bekler. Bazen kapı açılır. Bazen de günün birinde cevap değişir. Bu, sorunun boşuna sorulduğu anlamına gelmez.': 'Love is beautiful because it asks. It knocks, and it waits. Sometimes the door opens. And sometimes, one day, the answer changes. That doesn\'t mean the question was asked in vain.',
+  'İnternet ise pek sormaz. Kiminle yazıştığını, gece üçte neyi aradığını, aynı şarkıyı kaç kere üst üste dinlediğini alır, geçer. Oysa bunlar insanın ancak güvendiği birine anlatacağı şeylerdir. Anlatmanın değeri de buradan gelir: kime anlatacağını sen seçersin.': 'The internet rarely asks. It takes who you write to, what you searched for at three in the morning, how many times in a row you played the same song, and moves on. But these are things a person tells only to someone they trust. That is what makes telling worth something: you choose who hears it.',
+  'Aegis bu seçimi sana bırakır.': 'Aegis leaves that choice to you.',
+  'Yeni sekmede açan gülleri Daniel Seghers 17. yüzyılda boyadı. Güllerin kendisi o hafta solmuştur. Resimleri hâlâ burada, her yeni sekmede bir daha açıyorlar.': 'Daniel Seghers painted the roses on the new tab page in the 17th century. The flowers themselves must have wilted within the week. Their picture is still here, and in every new tab they bloom once more.',
+  'Aegis istersen bütün geçmişini siler. Hatırladıklarına karışmaz.': 'Aegis will erase your whole history if you want it to. What you remember, it leaves alone.',
+  'Kaynak: Rodoslu Apollonios, Argonautika, 2. kitap': 'Source: Apollonius of Rhodes, Argonautica, book 2',
   // yeni sekme arkaplanı
   'Yeni sekme arkaplanı': 'New tab background', 'Canlı çiçekler yalnızca yeni sekme sayfası açıkken işlemci kullanır.': 'Live flowers use the processor only while the new tab page is open.', 'Canlı': 'Live', 'Hareketsiz': 'Still',
   // izinler ve eklenti onayı
