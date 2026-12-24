@@ -1,0 +1,23 @@
+{
+  "name": "aegis",
+  "productName": "Aegis",
+  "version": "1.0.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "rcedit": "^5.0.2"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.20.3",
+    "electron-chrome-extensions": "^4.10.0",
+    "electron-chrome-web-store": "^0.13.0",
+    "tldts-experimental": "^7.0.0"
+  },
+  "overrides": {
+    "adm-zip": "^0.6.1"
+  }
+}

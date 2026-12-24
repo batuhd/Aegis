@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<style>
+  html, body { margin:0; background:transparent; overflow:hidden; user-select:none; }
+  div { box-sizing:border-box; width:256px; margin:2px 4px 6px; border-radius:12px; overflow:hidden; background:#232227; border:1px solid #44424a; color:#f3f1f4; font:13px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+  b, span { display:block; padding:0 12px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  b { padding-top:9px; font-weight:600; }
+  span { color:#b1adb7; font-size:12px; }
+  span:last-of-type { padding-bottom:10px; }
+  img { display:block; width:100%; height:150px; object-fit:cover; object-position:top; border-top:1px solid #44424a; }
+  [hidden] { display:none; }
+</style>
+</head>
+<body>
+<div><b></b><span id="h"></span><span id="n"></span><img hidden alt=""></div>
+<script>
+  // main.js çağırır; dönen değer kutunun yüksekliği
+  function show(d) {
+    document.querySelector('b').textContent = d.title;
+    document.getElementById('h').textContent = d.host;
+    const n = document.getElementById('n'), img = document.querySelector('img');
+    n.textContent = d.note; n.hidden = !d.note;
+    document.getElementById('h').style.paddingBottom = d.note ? 0 : '10px';
+    img.hidden = !d.img;
+    if (d.img) img.src = d.img; else img.removeAttribute('src');
+    return document.querySelector('div').offsetHeight + 8;
+  }
+</script>
+</body>
+</html>

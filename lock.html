@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src file:">
+<title>Aegis</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; display:grid; place-items:center; background:#1b1a1d; color:#f3f1f4; font:15px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+  .card { display:flex; flex-direction:column; gap:12px; width:320px; padding:32px; border-radius:16px; background:#232227; border:1px solid #44424a; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .card[hidden] { display:none; }
+  form { display:flex; flex-direction:column; gap:12px; margin:0; }
+  .logo { width:88px; height:88px; margin:0 auto 4px; display:block; }
+  h3 { margin:0 0 4px; font-size:20px; font-weight:600; text-align:center; }
+  input, button { padding:11px 12px; border-radius:10px; border:1px solid #44424a; background:#17161a; color:#f3f1f4; font:inherit; outline:0; }
+  input:focus { border-color:#ffe01b; box-shadow:0 0 0 3px rgba(255,224,27,.15); }
+  button.main { background:#ffe01b; border:0; color:#1a1400; font-weight:600; cursor:pointer; }
+  button.main:hover { background:#ffe95c; }
+  button.danger { background:#dc2626; border:0; color:#fff; font-weight:600; cursor:pointer; }
+  button.danger:hover { background:#ef4444; }
+  button.danger:disabled { opacity:.4; cursor:default; }
+  button.ghost { background:none; border:0; color:#b1adb7; cursor:pointer; padding:6px; font-size:13px; }
+  button.ghost:hover { color:#f3f1f4; }
+  #msg { min-height:1.2em; color:#f87171; font-size:13px; text-align:center; }
+  #msg.ok { color:#ffe01b; }
+  .hint { color:#b1adb7; font-size:12px; text-align:center; line-height:1.4; }
+  .warn { color:#fca5a5; font-size:13px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div style="position:fixed;top:0;left:0;right:0;height:42px;-webkit-app-region:drag"></div>
+
+<div class="card" id="main">
+  <form id="f">
+    <img class="logo" src="assets/logo-256.png" alt="">
+    <h3>Aegis</h3>
+    <div class="hint" id="sub"></div>
+    <input id="pw" type="password" placeholder="Şifre" autofocus required>
+    <input id="pw2" type="password" placeholder="Şifre (tekrar)" hidden>
+    <button class="main">Aç</button>
+    <div id="msg"></div>
+  </form>
+  <button class="ghost" id="forgot" type="button">Şifremi unuttum</button>
+</div>
+
+<div class="card" id="reset" hidden>
+  <h3>Şifreyi sıfırla</h3>
+  <div class="warn">
+    Şifre kurtarılamaz. Sıfırlamak şunları <b>kalıcı olarak siler</b>: giriş oturumları ve çerezler, geçmiş, yer imleri, kayıtlı sekmeler ve ayarlar.
+    İndirilenler klasöründeki dosyalar silinmez.
+  </div>
+  <input id="conf" placeholder="Onaylamak için SIFIRLA yaz" autocomplete="off" spellcheck="false">
+  <button class="danger" id="doReset" disabled>Her şeyi sil ve sıfırla</button>
+  <button class="ghost" id="cancel" type="button">Vazgeç</button>
+  <div id="rmsg" class="hint"></div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let setup = false;
+
+  async function initMode() {
+    const s = await vault.status();
+    setup = !s.hasPassword;
+    $('sub').textContent = setup ? tr('Şifre oluştur') : tr('Kilitli');
+    $('pw2').hidden = !setup;
+    $('pw2').required = setup;
+    $('forgot').hidden = setup;
+    $('pw').value = $('pw2').value = '';
+    $('pw').focus();
+  }
+  initMode();
+
+  $('f').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('msg').className = ''; $('msg').textContent = '';
+    const pw = $('pw').value;
+    let r;
+    if (setup) {
+      if (pw !== $('pw2').value) { $('msg').textContent = tr('Şifreler uyuşmuyor'); return; }
+      r = await vault.setup(pw);
+    } else {
+      r = await vault.unlock(pw);
+    }
+    if (r && !r.ok) {
+      $('msg').textContent = r.error || (r.wait ? tr('Yanlış şifre. {0} sn bekle.', r.wait) : tr('Hata'));
+      $('pw').value = '';
+      $('pw').focus();
+    }
+  });
+
+  $('forgot').onclick = () => { $('main').hidden = true; $('reset').hidden = false; $('conf').value = ''; $('doReset').disabled = true; $('rmsg').textContent = ''; $('conf').focus(); };
+  $('cancel').onclick = () => { $('reset').hidden = true; $('main').hidden = false; $('pw').focus(); };
+  $('conf').addEventListener('input', () => { $('doReset').disabled = $('conf').value !== tr('SIFIRLA'); });
+  $('doReset').onclick = async () => {
+    $('doReset').disabled = true;
+    $('rmsg').textContent = tr('Siliniyor…');
+    const r = await vault.reset("SIFIRLA");
+    if (r && r.ok) {
+      $('reset').hidden = true; $('main').hidden = false;
+      await initMode();
+      $('msg').className = 'ok';
+      $('msg').textContent = tr('Tüm veriler silindi. Yeni bir şifre oluştur.');
+    } else {
+      $('rmsg').textContent = tr('Sıfırlanamadı.');
+      $('doReset').disabled = false;
+    }
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' file:; script-src 'unsafe-inline' file:; img-src file: data: https: http:">
+<title>Aegis</title>
+<link rel="stylesheet" href="feed.css">
+<style>
+  :root { --page:#17161a; --side:#1b1a1d; --card:#232227; --raise:#2c2b30; --hover:#3b3940; --line:#44424a; --text:#f3f1f4; --muted:#b1adb7; --accent:#ffe01b; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; display:flex; height:100vh; background:var(--page); color:var(--text); font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+  button { border:0; background:none; color:inherit; font:inherit; cursor:pointer; padding:0; text-align:left; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.3; stroke-linecap:round; stroke-linejoin:round; }
+
+  nav { width:236px; flex:none; padding:26px 12px; background:var(--side); display:flex; flex-direction:column; gap:2px; overflow:auto; }
+  nav div { display:flex; align-items:center; gap:12px; margin:0 0 20px 10px; font:600 18px/1 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; }
+  nav img { width:32px; height:32px; }
+  nav button { display:flex; align-items:center; gap:14px; padding:9px 12px; border-radius:10px; color:var(--muted); }
+  nav button:hover { background:var(--raise); color:var(--text); }
+  nav button[aria-current] { background:var(--hover); color:var(--text); }
+  nav button[aria-current] svg { color:var(--accent); }
+  nav hr { width:calc(100% - 24px); margin:10px 12px; border:0; border-top:1px solid var(--line); }
+
+  main { flex:1; min-width:0; overflow:auto; padding:34px 48px 60px; }
+  header { display:flex; align-items:center; gap:10px; margin-bottom:22px; max-width:760px; min-height:38px; }
+  h1 { margin:0; flex:1; font:600 26px/1.2 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; }
+  h2 { margin:30px 0 4px; font-size:15px; font-weight:600; }
+  p { margin:0; color:var(--muted); font-size:13px; max-width:66ch; }
+  h2 + p { margin-bottom:10px; }
+  #list, #tool { max-width:760px; }
+  #tool { margin-bottom:30px; }
+  #tool .set { flex-wrap:wrap; }
+  #tool .set > div:not(.acts) { min-width:200px; }
+  #tool input:not([type]) { width:260px; }
+  .dates { display:flex; align-items:center; gap:8px; }
+
+  input, textarea, select { padding:9px 13px; border-radius:10px; border:1px solid var(--line); background:var(--side); color:var(--text); font:inherit; outline:0; }
+  input:focus, textarea:focus, select:focus { border-color:var(--accent); }
+  #q { width:240px; border-radius:19px; }
+  textarea { display:block; width:100%; min-height:130px; resize:vertical; font:13px/1.5 Consolas,monospace; }
+  .b { padding:8px 16px; border-radius:19px; background:var(--raise); flex:none; }
+  .b:hover { background:var(--hover); }
+  .b.y { background:var(--accent); color:#1b1a1d; font-weight:600; }
+  .b.y:hover { background:#fff07a; }
+  .b.sure { background:#a5362c; color:#fff; }
+  .b:disabled { opacity:.5; cursor:default; }
+  .x { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; color:var(--muted); flex:none; }
+  .x:hover { background:var(--hover); color:var(--text); }
+  .x svg { width:15px; height:15px; }
+
+  /* ayar satırları tek bir levhada durur */
+  .sheet { background:var(--card); border-radius:14px; }
+  .set { display:flex; align-items:center; gap:18px; width:100%; padding:14px 18px; }
+  .set + .set { border-top:1px solid #323036; }
+  .set > div { flex:1; min-width:0; }
+  button.set:hover, label.set:hover { background:var(--raise); }
+  .set:first-child { border-radius:14px 14px 0 0; } .set:last-child { border-radius:0 0 14px 14px; } .set:only-child { border-radius:14px; }
+  .sw { display:block; width:38px; height:22px; padding:3px; border-radius:11px; background:#5a5762; flex:none; transition:background .15s; }
+  .sw::after { content:""; display:block; width:16px; height:16px; border-radius:50%; background:var(--text); transition:transform .15s; }
+  [aria-checked=true] .sw { background:var(--accent); }
+  [aria-checked=true] .sw::after { transform:translateX(16px); background:#1b1a1d; }
+  input[type=radio], input[type=checkbox] { width:18px; height:18px; margin:0; accent-color:var(--accent); flex:none; }
+  .set img, .set .l { width:36px; height:36px; border-radius:8px; flex:none; }
+  .set .l { display:grid; place-items:center; background:var(--hover); font-weight:600; }
+  .set.about img { width:56px; height:56px; border-radius:0; } .set.about div { font-size:20px; font-weight:600; } .set.about p { font-weight:400; }
+  .acts { display:flex; gap:8px; margin-top:10px; align-items:center; }
+  .set > .acts { flex:none; margin:0; }
+  form.sheet { padding:18px; display:grid; gap:10px; }
+  form.sheet input { width:100%; max-width:360px; }
+  .msg { font-size:13px; color:var(--muted); }
+  .msg.err { color:#ff8a80; }
+
+  .row { display:flex; align-items:center; gap:14px; margin:0 -12px; padding:8px 8px 8px 12px; border-radius:10px; }
+  .row:hover { background:var(--card); }
+  .row time { width:42px; flex:none; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
+  .row > i { display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:50%; background:var(--raise); font:600 13px/1 "Segoe UI",system-ui,sans-serif; }
+  .row > i img { width:16px; height:16px; }
+  .tile i img { width:26px; height:26px; }
+  .grow { flex:1; min-width:0; }
+  .t { display:block; width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  button.t:hover { text-decoration:underline; text-underline-offset:3px; }
+  .s { color:var(--muted); font-size:13px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  /* RSS okuyucu: ayarlardan ayrı, kendi sayfası */
+  body.rss nav, body.rss header:not(.fd-head) { display:none; }
+  body.rss main { padding:0; }
+  body.rss #list { max-width:none; display:flex; align-items:flex-start; min-height:100%; }
+  .rs { position:sticky; top:0; width:290px; height:100vh; flex:none; overflow:auto; padding:30px 14px; background:var(--side); }
+  .rs h1 { margin:0 10px 18px; font-size:20px; }
+  .rs form { display:flex; gap:6px; margin:0 6px 4px; }
+  .rs form input { flex:1; min-width:0; }
+  .rs form .b { padding:8px 14px; }
+  .rs .msg { margin:0 10px 12px; min-height:20px; }
+  .rs button.f { display:flex; align-items:center; gap:12px; width:100%; padding:8px 10px; border-radius:10px; color:var(--muted); }
+  .rs button.f:hover { background:var(--raise); color:var(--text); }
+  .rs button.f[aria-current] { background:var(--hover); color:var(--text); }
+  .rs button.f span { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .rs button.f i { display:grid; place-items:center; width:28px; height:28px; flex:none; border-radius:8px; background:var(--raise); color:var(--text); font:600 13px/1 "Segoe UI",system-ui,sans-serif; }
+  .rs button.f[aria-current] i { background:var(--accent); color:#1b1a1d; }
+  .rs button.f i svg { width:15px; height:15px; }
+  .rr { flex:1; min-width:0; padding:44px 48px 80px; }
+  .day { margin:26px 0 6px; font-size:15px; font-weight:600; }
+  .day:first-child { margin-top:0; }
+  .empty { color:var(--muted); }
+  progress { display:block; width:min(320px,100%); height:6px; margin:6px 0 2px; accent-color:var(--accent); }
+
+  /* site görünümü seçimi: küçük pencere resimleri */
+  .looks { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .looks label { display:grid; justify-items:center; gap:10px; padding:16px 10px 13px; border-radius:14px; background:var(--card); cursor:pointer; }
+  .looks label:hover { background:var(--raise); }
+  .looks label:has(:checked) { box-shadow:inset 0 0 0 2px var(--accent); }
+  .looks label:has(:focus-visible) { outline:2px solid var(--accent); outline-offset:3px; }
+  .looks input { position:absolute; opacity:0; pointer-events:none; }
+  .looks i { width:92px; height:60px; border-radius:8px; border:1px solid var(--line); background:linear-gradient(var(--b) 13px, transparent 0), linear-gradient(var(--l),var(--l)) 10px 26px/46px 4px no-repeat, linear-gradient(var(--l),var(--l)) 10px 36px/62px 4px no-repeat, linear-gradient(var(--l),var(--l)) 10px 46px/34px 4px no-repeat, var(--p); }
+  .looks .light { --b:#d9d7de; --l:#8f8c96; --p:#fff; } .looks .dark { --b:#3b3940; --l:#8f8c96; --p:#1b1a1d; }
+  .looks .system { --b:#8a8791; --l:#8f8c96; --p:linear-gradient(110deg,#fff 50%,#1b1a1d 0); }
+
+  /* yeni sekme */
+  body.start nav, body.start header { display:none; }
+  body.start main { position:relative; padding:0 40px 60px; overflow:auto; }
+  body.start #list { position:relative; max-width:900px; margin:0 auto; }
+  .mark { position:fixed; right:-150px; bottom:-250px; width:620px; height:620px; opacity:.06; pointer-events:none; animation:open 1s cubic-bezier(.2,.8,.2,1); }
+  @keyframes open { from { transform:rotate(-60deg) scale(.9); opacity:0; } }
+  .go { display:flex; align-items:center; gap:16px; height:64px; margin:15vh 0 52px; padding:0 8px 0 18px; border-radius:32px; background:var(--card); border:1.5px solid transparent; }
+  .go:hover { background:#28272c; }
+  .go:focus-within { border-color:var(--accent); background:var(--side); }
+  .go img { width:36px; height:36px; flex:none; transition:transform .45s cubic-bezier(.2,.8,.2,1); }
+  .go:focus-within img { transform:rotate(60deg); }
+  .go input { flex:1; min-width:0; height:100%; padding:0; border:0; background:none; font-size:18px; }
+  .go input::placeholder { color:var(--muted); }
+  .go button { display:grid; place-items:center; width:48px; height:48px; border-radius:50%; flex:none; color:var(--muted); }
+  .go button:hover { background:var(--hover); color:var(--text); }
+  .halves { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:48px; }
+  .halves h2 { margin:0 0 12px; }
+  .halves section > p { padding:4px 0; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:4px; margin:0 -8px; }
+  .tile { padding:12px 6px; border-radius:14px; font-size:13px; min-width:0; text-align:center; }
+  .tile i { display:grid; place-items:center; width:52px; height:52px; margin:0 auto 9px; border-radius:16px; background:var(--raise); font:600 20px/1 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; }
+  .tile i img { width:26px; height:26px; }
+  .tile:hover { background:var(--card); }
+  .tile span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .seen { display:flex; align-items:center; gap:13px; width:calc(100% + 24px); margin:0 -12px; padding:8px 12px; border-radius:12px; }
+  .seen:hover { background:var(--card); }
+  .seen i { display:grid; place-items:center; width:34px; height:34px; flex:none; border-radius:10px; background:var(--raise); font:600 14px/1 "Segoe UI",system-ui,sans-serif; }
+  .seen i img { width:18px; height:18px; }
+  .tile i:has(img), .seen i:has(img) { background:#57545f; } /* koyu simgeler de görünsün */
+  .seen time { flex:none; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+  .halves .b { margin-top:10px; }
+
+  @media (max-width:760px) {
+    body.rss #list { display:block; } .rs { position:static; width:auto; height:auto; } .rr { padding:26px 22px 60px; }
+    nav { width:62px; padding:20px 8px; } nav span { display:none; } nav div { margin-left:7px; } nav button { justify-content:center; padding:11px 0; }
+    .halves { grid-template-columns:minmax(0,1fr); gap:30px; } .go { margin:8vh 0 34px; } body.start main { padding:0 22px 40px; }
+    main { padding:26px 22px 40px; } header { flex-wrap:wrap; }
+  }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<nav><div><img src="assets/logo-64.png" alt=""><span>Aegis</span></div></nav>
+<main>
+  <header><h1 id="h"></h1><input id="q" placeholder="Ara" aria-label="Ara"><button class="b" id="clear"></button></header>
+  <div id="tool" hidden></div>
+  <div id="list"></div>
+</main>
+<script src="feed.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const svg = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`;
+  const LOCALE = tr('Dil') === 'Language' ? 'en-GB' : 'tr-TR';
+  const X = svg('<path d="M4 4l8 8M12 4l-8 8"/>');
+  const TITLES = { general: tr('Genel'), address: tr('Adres çubuğu'), performance: tr('Performans'), tabs: tr('Sekmeler'), sites: tr('Site verileri'), security: tr('Güvenlik'), password: tr('Şifre'), adblock: tr('Reklam engelleyici'), extensions: tr('Eklentiler'), rss: tr('RSS okuyucu'), history: tr('Geçmiş'), bookmarks: tr('Yer imleri'), downloads: tr('İndirilenler'), about: tr('Aegis hakkında'), start: tr('Yeni sekme') };
+  const NAV = {
+    general: '<path d="M2.5 4.5h6M12 4.5h1.5M2.5 11.5H4M7.5 11.5h6"/><circle cx="10.2" cy="4.5" r="1.7"/><circle cx="5.8" cy="11.5" r="1.7"/>',
+    address: '<rect x="1.8" y="4.8" width="12.4" height="6.4" rx="3.2"/><path d="M5 8h4"/>',
+    tabs: '<path d="M1.800 12.500h12.400M3 12.500V5.200A1.700 1.700 0 0 1 4.700 3.500h4.600A1.700 1.700 0 0 1 11 5.200v7.300"/>',
+    performance: '<path d="M2.6 11.8a6 6 0 1 1 10.8 0M8 9.2l2.6-3.4"/><circle cx="8" cy="9.4" r=".9"/>',
+    security: '<path d="M8 1.8l5 1.9v4c0 3.1-2.1 5.3-5 6.4-2.9-1.1-5-3.3-5-6.4v-4z"/><path d="M5.800 8l1.600 1.600 2.900-3.100"/>',
+    password: '<rect x="3" y="7" width="10" height="7" rx="1.8"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/>',
+    adblock: '<circle cx="8" cy="8" r="5.700"/><path d="M4 4l8 8"/>',
+    extensions: '<path d="M6.2 3.7a1.6 1.6 0 0 1 3.2 0h3v3.1a1.6 1.6 0 0 1 0 3.2v3.3H9.3a1.6 1.6 0 0 0-3.1 0H3V10a1.6 1.6 0 0 0 0-3.2V3.7z"/>',
+    history: '<circle cx="8" cy="8" r="5.7"/><path d="M8 5v3.2l2.2 1.3"/>',
+    bookmarks: '<path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/>',
+    downloads: '<path d="M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3 13.3h10"/>',
+    about: '<circle cx="8" cy="8" r="5.7"/><path d="M8 7.4V11M8 5v.1"/>',
+  };
+  // '#rss=adres' okuyucuda tek bir akışı seçer
+  const page = () => { const p = location.hash.slice(1).split('=')[0]; return Object.hasOwn(TITLES, p) ? p : 'general'; };
+  let cache = [];
+
+  const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k) => k != null)); return e; };
+  const btn = (text, fn, cls = 'b') => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
+  const closeBtn = (title, fn) => { const b = el('button', 'x'); b.innerHTML = X; b.title = title; b.setAttribute('aria-label', title); b.onclick = fn; return b; };
+  // Geri alınamayan işler ikinci tıklamada yapılır
+  const sure = (b, fn) => { const text = b.textContent; let t = null; b.onclick = () => { if (t) { clearTimeout(t); t = null; b.classList.remove('sure'); b.textContent = text; return fn(); } b.textContent = tr('Emin misin?'); b.classList.add('sure'); t = setTimeout(() => { t = null; b.textContent = text; b.classList.remove('sure'); }, 4000); }; return b; };
+  const size = (n) => n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.ceil(n / 1e3) + ' KB';
+  const STATE = { cancelled: tr('İptal edildi'), interrupted: tr('Kesildi'), paused: tr('Duraklatıldı') };
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+  const siteIcon = (b) => { const letter = () => el('i', '', host(b.url).charAt(0).toLocaleUpperCase('tr')); if (!b.icon) return letter(); const i = el('i'), img = el('img'); img.alt = ''; img.src = b.icon; img.onerror = () => i.replaceWith(letter()); i.append(img); return i; };
+  const text = (title, sub) => el('div', '', title, sub ? el('p', '', sub) : null);
+  const section = (title, sub) => [el('h2', '', title), sub ? el('p', '', sub) : ''];
+
+  const save = (k, v) => data.call('set', { k, v });
+  function toggle(st, k, title, sub, after) {
+    const b = el('button', 'set', text(title, sub), el('i', 'sw'));
+    b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', !!st[k]);
+    b.onclick = async () => { const r = await save(k, !st[k]); if (r) { st[k] = r[k]; b.setAttribute('aria-checked', !!st[k]); after?.(r); } };
+    return b;
+  }
+  const select = (label, options, value, pick) => { const s = el('select'); s.setAttribute('aria-label', label); for (const [v, t] of options) { const o = el('option', '', t); o.value = v; o.selected = v === value; s.append(o); } s.onchange = () => pick(s.value); return s; };
+  // Başka bir sayfaya götüren satır
+  const door = (title, sub, fn) => { const b = btn('', fn, 'set'); b.append(text(title, sub)); b.insertAdjacentHTML('beforeend', svg('<path d="M6 3.500L10.500 8 6 12.500"/>')); return b; };
+  // Yeniden başlatma isteyen ayarların altındaki satır
+  function restartBar(st) {
+    const bar = el('div', 'acts', btn(tr('Aegis\'i yeniden başlat'), () => data.call('restart'), 'b y'), el('span', 'msg', tr('Değişiklik yeniden başlatınca geçerli olur.')));
+    const draw = (x) => { bar.hidden = !x.restart; };
+    draw(st);
+    return [bar, draw];
+  }
+  function radios(name, options, current, pick) {
+    return el('div', 'sheet', ...options.map(([v, title, sub]) => {
+      const i = el('input'); i.type = 'radio'; i.name = name; i.checked = v === current; i.onchange = () => pick(v);
+      return el('label', 'set', i, text(title, sub));
+    }));
+  }
+
+  // ---- RSS: akışı çeker (çözümleme feed.js'te); site adresi verilmişse sayfanın bildirdiği akışa geçer ----
+  const feedCache = new Map();
+  async function readFeed(url, hop = 0) {
+    if (feedCache.has(url)) return feedCache.get(url);
+    const r = await data.call('feedGet', url), root = r && Feed.read(r.text);
+    if (root) { const f = { url, ...Feed.parse(root, r.url) }; feedCache.set(url, f); return f; }
+    const next = r && !hop && Feed.find(r.text, r.url);
+    if (!next) throw new Error('feed');
+    return readFeed(next, 1);
+  }
+
+  // ---- ayar sayfaları ----
+  const VIEWS = {
+    async general() {
+      const st = await data.call('settings'), [bar, draw] = restartBar(st);
+      const sel = el('select');
+      sel.setAttribute('aria-label', tr('Otomatik kilit süresi'));
+      for (const [v, t] of [[5, tr('5 dakika')], [15, tr('15 dakika')], [30, tr('30 dakika')], [60, tr('1 saat')]]) { const o = el('option', '', t); o.value = v; o.selected = v === st.idleMin; sel.append(o); }
+      sel.onchange = () => save('idleMin', +sel.value);
+      const lang = el('select');
+      lang.setAttribute('aria-label', tr('Aegis dili'));
+      for (const [v, t] of [['tr', 'Türkçe'], ['en', 'English']]) { const o = el('option', '', t); o.value = v; o.selected = v === st.lang; lang.append(o); }
+      lang.onchange = () => save('lang', lang.value);
+      return [
+        ...section(tr('Dil')),
+        el('div', 'sheet', el('div', 'set', text(tr('Aegis dili')), lang)),
+        ...section(tr('Yeni sekmede açılan sayfa')),
+        radios('start', [[false, 'Google'], [true, tr('Aegis sayfası'), tr('Yer imlerin ve son girdiğin siteler.')]], !!st.startPage, (v) => save('startPage', v)),
+        ...section(tr('Site görünümü'), tr('Destekleyen siteler renklerini buna göre seçer.')),
+        el('div', 'looks', ...[['system', tr('Sistem')], ['light', tr('Açık')], ['dark', tr('Koyu')]].map(([v, t]) => { const i = el('input'); i.type = 'radio'; i.name = 'theme'; i.checked = st.theme === v; i.onchange = () => save('theme', v); return el('label', '', i, el('i', v), t); })),
+        ...section(tr('Görünüm')),
+        el('div', 'sheet',
+          toggle(st, 'bmBar', tr('Yer imi çubuğunu göster'), tr('Adres çubuğunun altında durur. Yer imi yoksa yer kaplamaz.')),
+          toggle(st, 'underline', tr('Bağlantıların altını hep çiz')),
+          toggle(st, 'smoothScroll', tr('Yumuşak kaydırma'), '', draw)),
+        bar,
+        ...section(tr('Varsayılan tarayıcı')),
+        el('div', 'sheet', el('div', 'set', text(tr('Bağlantılar Aegis\'te açılsın'), tr('Windows ayarları açılır, listeden Aegis\'i seç.')), btn(tr('Varsayılan yap'), async (e) => { const b = e.currentTarget; if (!(await data.call('defaultBrowser'))) b.textContent = tr('Kaydedilemedi'); }))),
+        ...section(tr('Otomatik kilit')),
+        el('div', 'sheet', el('div', 'set', text(tr('Kullanmadığımda kilitle'), tr('Video veya ses oynarken kilitlenmez.')), sel)),
+      ];
+    },
+
+    async address() {
+      const st = await data.call('settings');
+      return [el('div', 'sheet',
+        toggle(st, 'fullUrl', tr('Tam adresi her zaman göster'), tr('Kapalıyken https:// ve www. gizlenir, adrese tıklayınca görünür.')),
+        toggle(st, 'urlComplete', tr('Yazarken adresi tamamla'), tr('Yer imlerinden ve geçmişten tamamlar.')))];
+    },
+
+    async tabs() {
+      const st = await data.call('settings');
+      return [
+        ...section(tr('Açma')),
+        el('div', 'sheet',
+          toggle(st, 'tabSwitch', tr('Yeni sekmede açtığım bağlantıya hemen geç'), tr('Orta tık, Ctrl+tık ve sağ tık menüsü için.')),
+          toggle(st, 'extNext', tr('Başka uygulamalardan gelen bağlantıyı etkin sekmenin yanında aç'), tr('Aegis varsayılan tarayıcıysa çalışır. Kapalıyken en sona eklenir.'))),
+        ...section(tr('Kullanma')),
+        el('div', 'sheet',
+          toggle(st, 'tabMru', tr('Ctrl+Tab son kullandığım sırayla geçsin')),
+          toggle(st, 'tabPreview', tr('Sekmenin üstünde durunca önizleme göster')),
+          toggle(st, 'tabGroup', tr('Sekmeleri üst üste sürükleyince grupla'), tr('Sekmeyi ötekinin ortasına getirip bırak. Grubun adına sağ tıklayıp adını ve rengini değiştir.'))),
+        ...section(tr('Kapatma')),
+        el('div', 'sheet', toggle(st, 'askClose', tr('Birden çok sekmeyi kapatmadan önce sor'))),
+      ];
+    },
+
+    async performance() {
+      const st = await data.call('settings');
+      const nap = el('select');
+      nap.setAttribute('aria-label', tr('Sekme uykusu'));
+      for (const [v, t] of [[0, tr('Kapalı')], [5, tr('5 dakika')], [15, tr('15 dakika')], [30, tr('30 dakika')], [60, tr('1 saat')]]) { const o = el('option', '', t); o.value = v; o.selected = v === st.sleepMin; nap.append(o); }
+      nap.onchange = () => save('sleepMin', +nap.value);
+      return [el('div', 'sheet',
+        toggle(st, 'lazyTabs', tr('Sekmeleri tıklayınca yükle'), tr('Aegis açılınca yalnızca son baktığın sekme yüklenir.')),
+        el('div', 'set', text(tr('Kullanılmayan sekmeleri uyut'), tr('Belleği boşaltır. Sekme tıklanınca yeniden yüklenir. Ses çalan ve içine yazı yazdığın sekmeler uyutulmaz.')), nap),
+        toggle(st, 'sleepPinned', tr('Sabitlenen sekmelere de uygula'), tr('Kapalıyken sabitlenen sekmeler hemen yüklenir ve uyumaz.')))];
+    },
+
+    async security() {
+      const st = await data.call('settings');
+      const [bar, draw] = restartBar(st), used = el('p', '', tr('Hesaplanıyor…'));
+      data.call('dataSize').then((n) => { used.textContent = tr('Siteler diskte {0} yer kullanıyor.', size(n)); });
+      return [
+        ...section(tr('Gizlilik')),
+        el('div', 'sheet',
+          toggle(st, 'noCookies3p', tr('Üçüncü taraf çerezlerini engelle'), tr('Siteler seni başka sitelerde izleyemez. Bazı sitelerde gömülü giriş ve yorumlar çalışmayabilir.')),
+          toggle(st, 'noReferrer', tr('Nereden geldiğimi gizle'), tr('Bir bağlantıya tıklayınca yeni site, önceki siteyi göremez. Yeni sekmelerde geçerli olur.')),
+          toggle(st, 'gpc', tr('Sitelere verilerimi satmamalarını söyle'), tr('Global Privacy Control isteği gönderir. Uyup uymamak siteye kalır. Yeni sekmelerde geçerli olur.')),
+          toggle(st, 'noWebrtc', tr('WebRTC\'nin IP adresimi göstermesini engelle'), tr('VPN kullanırken gerçek adresin sızmaz. Bazı görüntülü görüşmeler bozulabilir ya da yavaşlayabilir.'))),
+        ...section(tr('Tarama verileri')), used,
+        el('div', 'sheet',
+          door(tr('Tarama verilerini temizle'), tr('Geçmiş, çerezler, önbellek ve indirme listesi.'), () => { openCleaner = true; location.hash = 'history'; }),
+          door(tr('Site verileri ve kurallar'), tr('Tek bir sitenin verisini sil ya da çerezlerine kural koy.'), () => { location.hash = 'sites'; }),
+          toggle(st, 'clearOnClose', tr('Aegis kapanınca çerezleri ve site verilerini sil'), tr('Tüm sitelerden çıkış yapılır. "Hep tut" dediğin siteler kalır.')),
+          toggle(st, 'noHist', tr('Geçmişi hiç hatırlama'), tr('Yeni geçmiş kaydedilmez, açık sekmeler hatırlanmaz, kapanınca çerezler silinir. Eski geçmişin durur, istersen yukarıdan temizle.'))),
+        ...section(tr('Kilitlenince')),
+        el('div', 'sheet', toggle(st, 'lockClean', tr('Panoyu ve belleği temizle'), tr('Aegis\'ten kopyaladığın metni panodan siler, kapatılan sekmeleri unutur. Aegis kapanınca da çalışır.')),
+          el('div', 'set', text(tr('Uzun süre kilitli kalınca Aegis\'i kapat'), tr('Bellekte iz kalmaz, sekmelerin bir sonraki açılışta geri gelir. Süren indirme varsa bitmesini bekler.')), select(tr('Kapanma süresi'), [[0, tr('Kapalı')], [15, tr('15 dakika')], [30, tr('30 dakika')], [60, tr('1 saat')], [180, tr('3 saat')]], st.lockQuitMin, (v) => save('lockQuitMin', +v)))),
+        ...section(tr('Sıkı koruma'), tr('Saldırıya açık yüzeyi azaltır, bazı siteleri bozar.')),
+        el('div', 'sheet',
+          toggle(st, 'noJit', tr('Hızlı JavaScript\'i (JIT) kapat'), tr('Tarayıcı saldırılarının sık kullandığı yolu kapatır. Ağır siteler belirgin yavaşlar, bazı oyun ve araçlar açılmaz.'), draw),
+          toggle(st, 'noWebgl', tr('WebGL\'i kapat'), tr('Haritalar, 3B sayfalar ve oyunlar çalışmaz.'), draw),
+          toggle(st, 'noWebgpu', tr('WebGPU\'yu kapat'), tr('Çok az site kullanır.'), draw)),
+        bar,
+      ];
+    },
+
+    async sites() {
+      const st = await data.call('settings'), list = await data.call('siteList');
+      const KINDS = [['allow', tr('Hep tut')], ['session', tr('Kapanınca sil')], ['block', tr('Engelle')]];
+      const rules = el('div', 'sheet'), add = el('input'), kind = select(tr('Kural'), KINDS, 'allow', () => {}), form = el('form', 'acts', add, kind, el('button', 'b', tr('Ekle')));
+      add.placeholder = tr('ornek.com'); add.setAttribute('aria-label', tr('Site adresi'));
+      const setRules = async (v) => { const x = await save('cookieRules', v); if (x) { st.cookieRules = x.cookieRules; drawRules(); } };
+      const drawRules = () => {
+        const all = Object.entries(st.cookieRules);
+        rules.hidden = !all.length;
+        rules.replaceChildren(...all.map(([h, v]) => el('div', 'set', text(h), select(tr('{0} için kural', h), KINDS, v, (x) => setRules({ ...st.cookieRules, [h]: x })),
+          closeBtn(tr('{0} kuralını kaldır', h), () => { const n = { ...st.cookieRules }; delete n[h]; setRules(n); }))));
+      };
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const v = add.value.trim(), h = v && host(/^https?:\/\//i.test(v) ? v : 'https://' + v);
+        if (!h || !h.includes('.') || /[\s/]/.test(h)) return add.focus();
+        add.value = '';
+        setRules({ ...st.cookieRules, [h]: kind.value });
+      };
+      drawRules();
+      const box = el('div', 'sheet'), q = el('input');
+      q.placeholder = tr('Site ara'); q.setAttribute('aria-label', q.placeholder);
+      const draw = () => {
+        const hit = list.filter((x) => x.site.includes(q.value.trim().toLowerCase()));
+        box.hidden = !hit.length;
+        box.replaceChildren(...hit.slice(0, 200).map((x) => el('div', 'set', text(x.site, tr('{0} çerez', x.count)), sure(btn(tr('Verileri sil')), async () => { if (await data.call('siteWipe', x.site)) { list.splice(list.indexOf(x), 1); draw(); } }))));
+      };
+      q.oninput = draw;
+      draw();
+      return [
+        ...section(tr('Siteye özel kurallar'), tr('"Hep tut" seçilen sitenin verisi kapanışta silinmez. "Engelle" seçilen siteye giriş yapılamaz.')), rules, form,
+        ...section(tr('Tek bir sitenin verisini sil'), list.length ? tr('O siteden çıkış yapılır.') : tr('Çerez kaydeden site yok.')), ...(list.length ? [el('div', 'acts', q), el('br'), box] : []),
+      ];
+    },
+
+    async about() {
+      const v = await data.call('about');
+      const link = (name, sub, url) => { const b = btn('', () => data.call('link', url), 'set'); b.append(text(name, sub)); b.insertAdjacentHTML('beforeend', svg('<path d="M9.5 2.5h4v4M13.5 2.5L8 8M6.5 3.5h-3v9h9v-3"/>')); return b; };
+      const logo = el('img');
+      logo.src = 'assets/logo-256.png'; logo.alt = '';
+      return [
+        el('div', 'sheet', el('div', 'set about', logo, text('Aegis', tr('Sürüm {0} (64 bit)', v.version)))),
+        ...section(tr('Geliştiren')),
+        el('div', 'sheet',
+          link('Batuhan Dede', 'batuhdede.me', 'https://batuhdede.me/'),
+          link('GitHub', 'github.com/batuhd', 'https://github.com/batuhd')),
+        ...section(tr('Destek')),
+        el('div', 'sheet',
+          link(tr('Yardım al'), 'batuhdede.me', 'https://batuhdede.me/'),
+          link(tr('Görüş ve öneri gönder'), 'github.com/batuhd', 'https://github.com/batuhd')),
+        ...section(tr('Açık kaynak yazılımlar'), tr('Aegis bu açık kaynak projelerle yapıldı.')),
+        el('div', 'sheet',
+          link('Chromium ' + v.chrome, tr('Tarayıcı motoru'), 'https://www.chromium.org/'),
+          link('Electron ' + v.electron, tr('Uygulama altyapısı'), 'https://www.electronjs.org/'),
+          link('Ghostery Adblocker', tr('Reklam engelleme motoru'), 'https://github.com/ghostery/adblocker'),
+          link('uBlock Origin', tr('Filtre listeleri'), 'https://github.com/gorhill/uBlock'),
+          link('EasyList', tr('Filtre listeleri'), 'https://easylist.to/'),
+          link('electron-browser-shell', tr('Eklenti desteği'), 'https://github.com/samuelmaddock/electron-browser-shell')),
+      ];
+    },
+
+    password() {
+      const field = (label) => { const i = el('input'); i.type = 'password'; i.placeholder = label; i.setAttribute('aria-label', label); i.autocomplete = 'off'; return i; };
+      const form = (op, label, done) => {
+        const cur = field(tr('Mevcut şifre')), a = field(label), b = field(tr('{0} (tekrar)', label)), msg = el('span', 'msg'), go = el('button', 'b y', tr('Kaydet'));
+        msg.setAttribute('role', 'status');
+        const f = el('form', 'sheet', cur, a, b, el('div', 'acts', go, msg));
+        f.onsubmit = async (e) => {
+          e.preventDefault();
+          const say = (t, err) => { msg.textContent = t; msg.className = 'msg' + (err ? ' err' : ''); };
+          if (a.value !== b.value) return say(tr('Şifreler uyuşmuyor'), true);
+          go.disabled = true;
+          const r = await data.call(op, { cur: cur.value, next: a.value });
+          go.disabled = false;
+          if (!r?.ok) return say(r?.error || tr('Kaydedilemedi'), true);
+          say(done(a.value));
+          f.reset();
+        };
+        return f;
+      };
+      return [
+        ...section(tr('Şifreyi değiştir'), tr('En az 8 karakter. Unutursan kurtarılamaz.')),
+        form('password', tr('Yeni şifre'), () => tr('Şifre değiştirildi')),
+        ...section(tr('İkinci şifre'), tr('Boş bırakıp kaydedersen kaldırılır.')),
+        form('password2', tr('İkinci şifre'), (v) => (v ? tr('Kaydedildi') : tr('Kaldırıldı'))),
+      ];
+    },
+
+    async adblock() {
+      const st = await data.call('settings');
+      const msg = el('span', 'msg'), msg2 = el('span', 'msg');
+      msg.setAttribute('role', 'status'); msg2.setAttribute('role', 'status');
+      const apply = async (k, v, out) => {
+        out.className = 'msg'; out.textContent = tr('Filtreler yükleniyor…');
+        const r = await save(k, v);
+        const bad = !r || r.failed;
+        out.classList.toggle('err', bad);
+        out.textContent = bad ? tr('Filtreler indirilemedi. İnternet bağlantını kontrol edip Aegis’i yeniden aç.') : tr('Uygulandı. Açık sayfaları yenile.');
+      };
+      const sites = el('div', 'sheet'), add = el('input'), form = el('form', 'acts', add, el('button', 'b', tr('Ekle')));
+      add.placeholder = tr('ornek.com'); add.setAttribute('aria-label', tr('Site adresi'));
+      const setSites = async (list) => { const r = await save('adOff', list); if (r) { st.adOff = r.adOff; drawSites(); } };
+      const drawSites = () => {
+        sites.hidden = !st.adOff.length;
+        sites.replaceChildren(...st.adOff.map((h) => el('div', 'set', text(h), closeBtn(tr('{0} sitesini listeden çıkar', h), () => setSites(st.adOff.filter((x) => x !== h))))));
+      };
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const v = add.value.trim(), h = v && host(/^https?:\/\//i.test(v) ? v : 'https://' + v);
+        if (!h || !h.includes('.') || /[\s/]/.test(h)) return add.focus();
+        add.value = '';
+        if (!st.adOff.includes(h)) setSites([...st.adOff, h]);
+      };
+      drawSites();
+      const own = el('textarea');
+      own.value = st.adFilters; own.spellcheck = false; own.placeholder = '||reklam.ornek.com^\nornek.com##.reklam-kutusu'; own.setAttribute('aria-label', tr('Kendi filtrelerin'));
+      return [
+        el('div', 'sheet', toggle(st, 'adblock', tr('Reklam ve izleyicileri engelle'), tr('uBlock Origin ve EasyList filtre listelerini kullanır.'))),
+        ...section(tr('Ne engellensin?')),
+        radios('level', [
+          ['ads', tr('Yalnızca reklamlar'), tr('Bir site bozuluyorsa bunu dene.')],
+          ['tracking', tr('Reklamlar ve izleyiciler'), tr('Çoğu kişi için uygun.')],
+          ['full', tr('Reklamlar, izleyiciler ve rahatsız edici öğeler'), tr('Çerez uyarılarını ve benzeri kutuları da gizler. Bazı siteler bozulabilir.')],
+        ], st.adLevel, (v) => apply('adLevel', v, msg)),
+        el('div', 'acts', msg),
+        ...section(tr('Engellemenin kapalı olduğu siteler'), tr('Kalkan düğmesinden de açıp kapatabilirsin.')),
+        sites, form,
+        ...section(tr('Kendi filtrelerin'), tr('Her satıra bir filtre. uBlock Origin yazımını kullanır.')),
+        own, el('div', 'acts', btn(tr('Filtreleri kaydet'), () => apply('adFilters', own.value, msg2)), msg2),
+      ];
+    },
+
+    async extensions(list) {
+      list ||= (await data.call('exts')) || [];
+      const st = await data.call('settings');
+      const mini = (k, pin, title, sub) => {
+        const box = el('div', 'set'), sw = el('button', '', el('i', 'sw')), p = btn('', async () => { const x = await save('ownPins', st.ownPins.includes(pin) ? st.ownPins.filter((y) => y !== pin) : [...st.ownPins, pin]); if (x) { st.ownPins = x.ownPins; draw(); } });
+        const draw = () => { sw.setAttribute('aria-checked', !!st[k]); p.hidden = !st[k] && pin !== 'ad'; p.textContent = st.ownPins.includes(pin) ? tr('Sabitlemeyi kaldır') : tr('Sabitle'); };
+        sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', title);
+        sw.onclick = async () => { const x = await save(k, !st[k]); if (x) { st[k] = x[k]; draw(); } };
+        draw();
+        box.append(text(title, sub), p, sw);
+        return box;
+      };
+      const own = [
+        ...section(tr('Aegis eklentileri'), tr('Aegis ile gelir, istediğini aç. Sabitlenenler adres çubuğunun sağında, ötekiler Aegis menüsünde durur.')),
+        el('div', 'sheet',
+          mini('adblock', 'ad', tr('Reklam engelleyici'), tr('Reklam ve izleyicileri engeller.')),
+          mini('volOn', 'vol', tr('Ses yükseltici'), tr('Sekmenin sesini %600\'e kadar yükseltir.')),
+          mini('cookieOn', 'cookie', tr('Çerez düzenleyici'), tr('Açık sitenin çerezlerini gör, değiştir, ekle, sil.'))),
+        ...section(tr('Mağazadan kurulanlar')),
+      ];
+      const redraw = (l) => l && page() === 'extensions' && VIEWS.extensions(l).then((v) => $('list').replaceChildren(...v));
+      const store = btn(tr('Eklenti mağazasını aç'), () => data.call('webstore'));
+      if (!list.length) return [...own, el('p', '', tr('Henüz eklenti yok. Mağazada bir eklentinin sayfasını açıp ekle düğmesine bas.')), el('div', 'acts', store)];
+      return [
+        ...own,
+        el('div', 'sheet', ...list.map((x) => {
+          const icon = x.icon ? el('img') : el('span', 'l', x.name.charAt(0));
+          if (x.icon) { icon.src = x.icon; icon.alt = ''; }
+          return el('div', 'set', icon, text(x.name, x.description), el('div', 'acts',
+            x.options ? btn(tr('Ayarlar'), () => data.call('extOptions', x.id)) : null,
+            btn(x.pinned ? tr('Sabitlemeyi kaldır') : tr('Sabitle'), async () => redraw(await data.call('extPin', x.id))),
+            sure(btn(tr('Kaldır')), async () => redraw(await data.call('extRemove', x.id)))));
+        })),
+        el('div', 'acts', store),
+      ];
+    },
+
+    async rss() {
+      const feeds = (await data.call('feeds')) || [], here = location.hash, one = decodeURIComponent(here.split('=')[1] || '');
+      const sel = feeds.find((f) => f.url === one), shown = sel ? [sel] : feeds, items = [], failed = [];
+      const go = (h) => { if (location.hash === h) load(); else location.hash = h; };
+      const pickBtn = (icon, label, h, on) => { const b = btn('', () => go(h), 'f'); b.append(icon, el('span', '', label)); b.title = label; if (on) b.setAttribute('aria-current', 'page'); return b; };
+      const all = el('i'); all.innerHTML = svg('<path d="M3 4.500h10M3 8h10M3 11.500h6"/>');
+
+      const inp = el('input'), add = el('button', 'b y', tr('Ekle')), form = el('form', '', inp, add), msg = el('p', 'msg');
+      inp.placeholder = tr('Site ya da RSS adresi'); inp.setAttribute('aria-label', inp.placeholder); msg.setAttribute('role', 'status');
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const v = inp.value.trim();
+        if (!v) return;
+        add.disabled = true; msg.className = 'msg'; msg.textContent = tr('Aranıyor…');
+        try {
+          const d = await readFeed(/^https?:\/\//i.test(v) ? v : 'https://' + v);
+          await data.call('feedAdd', { url: d.url, title: d.title || host(d.url) });
+          go('#rss=' + encodeURIComponent(d.url));
+        } catch { add.disabled = false; msg.className = 'msg err'; msg.textContent = tr('Bu adreste RSS akışı bulunamadı.'); }
+      };
+      const side = el('div', 'rs', el('h1', '', tr('RSS okuyucu')), form, msg, pickBtn(all, tr('Son yazılar'), '#rss', !sel),
+        ...feeds.map((f) => { const n = f.title || host(f.url); return pickBtn(el('i', '', n.charAt(0).toLocaleUpperCase('tr')), n, '#rss=' + encodeURIComponent(f.url), f === sel); }));
+
+      const about = el('p'), acts = el('div', 'fd-acts'), news = el('div'), note = (t) => el('p', 'fd-note', t);
+      if (feeds.length) acts.append(Feed.button(tr('Yenile'), '', () => { for (const f of shown) feedCache.delete(f.url); load(); }));
+      if (sel) {
+        const off = Feed.button(tr('Takipten çıkar'), '');
+        sure(off, async () => { await data.call('feedDel', sel.url); go('#rss'); });
+        acts.append(off);
+      }
+      let left = shown.length;
+      const draw = () => {
+        const got = Feed.list(items, tr, LOCALE, (u) => data.call('article', u));
+        news.replaceChildren(...(failed.length ? [note(tr('Açılamadı: {0}', failed.join(', ')))] : []), ...got);
+        if (left) news.append(note(tr('Yükleniyor…')));
+        else if (!shown.length) news.append(note(tr('Henüz takip ettiğin akış yok. Soldaki kutuya bir site ya da RSS adresi yaz.')));
+        else if (!got.length && !failed.length) news.append(note(tr('Bu akışta yazı yok.')));
+      };
+      draw();
+      for (const f of shown) readFeed(f.url).then((d) => {
+        if (sel) {
+          about.textContent = d.about;
+          if (d.site) acts.prepend(Feed.button(tr('Siteye git'), '', () => data.call('article', d.site)));
+        }
+        items.push(...d.items.map((x) => ({ ...x, from: sel ? '' : f.title || d.title })));
+      }).catch(() => failed.push(f.title || host(f.url))).finally(() => { left--; if (location.hash === here) draw(); });
+      return [side, el('div', 'rr', el('div', 'fd', el('header', 'fd-head', el('h1', '', sel ? sel.title || host(sel.url) : tr('Son yazılar')), about, acts), news))];
+    },
+
+    // Başlangıç sayfası: arama, yer imleri, son girilen siteler (site başına en son bakılan sayfa)
+    async start() {
+      const d = await data.call('start');
+      const mark = el('img', 'mark'), logo = el('img'), q = el('input'), go = el('button'), form = el('form', 'go', logo, q, go);
+      mark.src = logo.src = 'assets/logo-256.png'; mark.alt = logo.alt = '';
+      q.placeholder = tr('Ara veya adres gir'); q.setAttribute('aria-label', q.placeholder); q.spellcheck = false; q.autocomplete = 'off';
+      go.innerHTML = svg('<path d="M3 8h10M8.500 3.500L13 8l-4.500 4.500"/>'); go.title = tr('Git'); go.setAttribute('aria-label', tr('Git'));
+      form.onsubmit = (e) => { e.preventDefault(); data.call('go', q.value); };
+      const tile = (b) => { const t = btn('', () => data.open(b.url), 'tile'); t.title = b.url; t.append(siteIcon(b), el('span', '', b.title || host(b.url))); return t; };
+      const ago = (t) => { const x = new Date(t), now = new Date(); return x.toDateString() === now.toDateString() ? x.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : x.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }); };
+      const seen = (x) => { const b = btn('', () => data.open(x.url), 'seen'); b.title = x.url; b.append(siteIcon(x), el('div', 'grow', el('span', 't', x.title), el('div', 's', x.host)), el('time', '', ago(x.t))); return b; };
+      const right = el('section'), drawSeen = (list) => right.replaceChildren(el('h2', '', tr('Kaldığın yerler')), ...(list.length ? list.slice(0, 6).map(seen) : [el('p', '', tr('Girdiğin siteler burada görünür.'))]));
+      drawSeen(d.recent);
+      if (d.recent.some((x) => !x.icon)) data.call('startIcons').then((n) => { if (n && right.isConnected && !right.contains(document.activeElement)) drawSeen(n.recent); });
+      const left = el('section', '', el('h2', '', tr('Yer imleri')));
+      if (d.bookmarks.length) left.append(el('div', 'tiles', ...d.bookmarks.slice(0, 12).map(tile))); else left.append(el('p', '', tr('Yer imi yok. Bir sayfadayken adres çubuğundaki yıldıza bas.')));
+      if (d.bookmarks.length > 12) left.append(btn(tr('Tüm yer imleri'), () => { location.hash = 'bookmarks'; }));
+      return [mark, form, el('div', 'halves', left, right)];
+    },
+  };
+
+  // ---- listeler: geçmiş, yer imleri, indirilenler ----
+  function rows() {
+    const p = page(), q = $('q').value.trim().toLocaleLowerCase('tr');
+    const items = q && p !== 'downloads' ? cache.filter((x) => (x.title + ' ' + x.url).toLocaleLowerCase('tr').includes(q)) : cache;
+    if (!items.length) return [el('div', 'empty', q ? tr('Aramana uyan bir şey yok.') : { history: tr('Geçmiş boş.'), bookmarks: tr('Yer imi yok. Bir sayfadayken adres çubuğundaki yıldıza bas.'), downloads: tr('Bu oturumda dosya indirilmedi.') }[p])];
+    const out = [];
+    let day = '';
+    for (const x of items.slice(0, 500)) {
+      if (p === 'downloads') {
+        const run = x.state === 'progressing' || x.state === 'paused', g = el('div', 'grow', x.state === 'completed' ? btn(x.name, () => data.call('dlOpen', x.id), 't') : el('span', 't', x.name));
+        if (run) { const pr = el('progress'); pr.max = x.total || 1; pr.value = x.received; g.append(pr); }
+        g.append(el('div', 's', (STATE[x.state] ? STATE[x.state] + ', ' : '') + size(x.received) + (run && x.total ? ' / ' + size(x.total) : '')));
+        out.push(el('div', 'row', g, x.state === 'completed' ? btn(tr('Klasörde göster'), () => data.call('dlShow', x.id)) : run ? btn(tr('İptal'), () => data.call('dlCancel', x.id)) : null));
+        continue;
+      }
+      const d = new Date(x.t);
+      if (p === 'history') {
+        const label = d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+        if (label !== day) { day = label; out.push(el('div', 'day', label)); }
+      }
+      const title = btn(x.title || x.url, () => data.open(x.url), 't');
+      title.title = x.url;
+      out.push(el('div', 'row', p === 'history' ? el('time', '', d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })) : siteIcon(x),
+        el('div', 'grow', title, el('div', 's', p === 'history' ? host(x.url) : x.folder ? tr('{0} klasöründe, {1}', x.folder, x.url) : x.url)),
+        closeBtn(p === 'history' ? tr('Geçmişten sil') : tr('Yer imini kaldır'), async () => { await data.call(p === 'history' ? 'unhistory' : 'unbookmark', x.t); load(); })));
+    }
+    return out;
+  }
+
+  // ---- geçmişi temizle ----
+  const pick = (label, options, value) => { const s = el('select'); s.setAttribute('aria-label', label); for (const [v, t] of options) { const o = el('option', '', t); o.value = v; s.append(o); } s.value = value; return s; };
+  async function cleaner() {
+    const st = await data.call('settings');
+    const when = pick(tr('Zaman'), [['hour', tr('Son 1 saat')], ['today', tr('Bugün')], ['7', tr('Son 7 gün')], ['30', tr('Son 30 gün')], ['all', tr('Tüm zamanlar')], ['range', tr('Tarih aralığı')]], 'today');
+    const from = el('input'), to = el('input'), word = el('input'), go = btn(tr('Sil'), null, 'b y'), msg = el('span', 'msg');
+    from.type = to.type = 'date'; from.setAttribute('aria-label', tr('Başlangıç tarihi')); to.setAttribute('aria-label', tr('Bitiş tarihi'));
+    word.placeholder = tr('Örneğin: youtube'); word.setAttribute('aria-label', tr('Kelime')); msg.setAttribute('role', 'status');
+    const dates = el('div', 'set', text(tr('Hangi tarihler?'), tr('İki gün de dahildir.')), el('span', 'dates', from, tr('ve'), to));
+    const query = () => {
+      const day = new Date(); day.setHours(0, 0, 0, 0);
+      const q = { from: 0, to: Date.now() + 1000, word: word.value };
+      if (when.value === 'hour') q.from = Date.now() - 36e5;
+      else if (when.value === 'today') q.from = +day;
+      else if (when.value === 'range') {
+        const end = new Date(to.value + 'T00:00'); end.setDate(end.getDate() + 1);
+        q.from = +new Date(from.value + 'T00:00'); q.to = +end; // boş tarih NaN olur, hiçbir kayıt eşleşmez
+      } else if (when.value !== 'all') q.from = Date.now() - when.value * 864e5;
+      return q;
+    };
+    const kinds = {};
+    const check = (k, title, sub) => { const i = el('input'); i.type = 'checkbox'; i.checked = true; i.oninput = () => { msg.textContent = ''; count(); }; const note = el('p', '', sub); kinds[k] = { i, note }; return el('label', 'set', i, el('div', '', title, note)); };
+    let seq = 0;
+    const count = async () => {
+      dates.hidden = when.value !== 'range';
+      const my = ++seq, n = await data.call('cleanCount', query());
+      if (my !== seq) return;
+      const all = n.sites === 'all', on = Object.keys(kinds).filter((k) => kinds[k].i.checked);
+      kinds.history.note.textContent = n.history ? tr('{0} kayıt', n.history) : tr('Kayıt yok');
+      kinds.sites.note.textContent = all ? tr('Tüm sitelerden çıkış yapılır.') : n.sites ? tr('{0} siteden çıkış yapılır.', n.sites) : tr('Eşleşen site yok');
+      kinds.cache.note.textContent = all ? tr('Siteler bir sonraki girişte biraz yavaş açılabilir.') : n.sites ? tr('{0} sitenin kayıtlı dosyaları', n.sites) : tr('Eşleşen site yok');
+      kinds.downloads.note.textContent = tr('{0}. Dosyaların kendisi silinmez.', n.downloads ? tr('{0} kayıt', n.downloads) : tr('Kayıt yok'));
+      go.disabled = !on.some((k) => (k === 'cache' ? n.sites : n[k]));
+      go.textContent = tr('Verileri sil');
+      go.classList.remove('sure');
+      sure(go, async () => {
+        go.disabled = true; msg.className = 'msg'; msg.textContent = tr('Siliniyor…');
+        const done = await data.call('clean', { q: query(), kinds: on });
+        await load(); await count();
+        msg.classList.toggle('err', !done);
+        msg.textContent = done ? tr('Silindi. Açık sayfaları yenile.') : tr('Site verileri silinemedi. Yeniden dene.');
+      });
+    };
+    for (const i of [when, from, to, word]) i.oninput = () => { msg.textContent = ''; count(); };
+
+    const auto = pick(tr('Düzenli silme'), [[0, tr('Kapalı')], [1, tr('Her gün')], [7, tr('7 günde bir')], [15, tr('15 günde bir')], [30, tr('30 günde bir')]], st.histDays);
+    const next = el('p');
+    const drawNext = () => { next.textContent = st.histDays ? tr('Sıradaki: {0}.', new Date(st.histLast + st.histDays * 864e5).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })) : tr('Süre dolunca tüm geçmişi siler.'); };
+    auto.oninput = async () => { const v = await save('histDays', +auto.value); if (v) { Object.assign(st, v); drawNext(); also.hidden = !st.histDays; } };
+    const also = toggle(st, 'histAll', tr('Bunları da kendiliğinden sil'), tr('Çerezler, oturumlar, önbellek ve indirme listesi. Her seferinde tüm sitelerden çıkış yapılır.'));
+    also.hidden = !st.histDays;
+    drawNext();
+    $('tool').replaceChildren(el('div', 'sheet',
+      el('div', 'set', text(tr('Ne zamandan?')), when), dates,
+      el('div', 'set', text(tr('Yalnızca şu kelime geçenler'), tr('Boşsa seçilen zamandaki her şey silinir.')), word),
+      check('history', tr('Geçmiş')), check('sites', tr('Çerezler ve oturumlar')), check('cache', tr('Önbellek')), check('downloads', tr('İndirme listesi')),
+      el('div', 'set', el('div', 'acts', go, msg)),
+      el('div', 'set', el('div', '', tr('Kendiliğinden sil'), next), auto), also));
+    await count();
+  }
+
+  async function dlSettings() {
+    const st = await data.call('settings'), dir = el('p', '', await data.call('dlDir')), back = btn(tr('Varsayılana dön'), async () => { dir.textContent = await data.call('dlReset'); back.hidden = true; });
+    back.hidden = !st.dlDir;
+    const pickDir = btn(tr('Klasör seç'), async () => { dir.textContent = await data.call('dlPick'); back.hidden = !(await data.call('settings')).dlDir; });
+    return el('div', 'sheet',
+      el('div', 'set', el('div', '', tr('Dosyaların kaydedildiği yer'), dir), el('div', 'acts', back, pickDir)),
+      toggle(st, 'dlAsk', tr('Her indirmede nereye kaydedileceğini sor')),
+      toggle(st, 'dlDelete', tr('Aegis kapanınca indirilen dosyaları sil'), tr('O açılışta inen dosyaları siler, önce uyarır. Değiştirdiğin ya da taşıdığın dosyalara dokunmaz.')));
+  }
+  let openCleaner = false;
+  const paint = () => $('list').replaceChildren(...rows());
+  async function load() {
+    const p = page();
+    document.body.classList.toggle('start', p === 'start');
+    document.body.classList.toggle('rss', p === 'rss');
+    document.title = p === 'start' ? TITLES.start : TITLES[p] + ' - Aegis';
+    $('h').textContent = TITLES[p];
+    for (const b of document.querySelectorAll('nav button')) if (b.dataset.p === (p === 'sites' ? 'security' : p)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    $('q').hidden = p !== 'history' && p !== 'bookmarks';
+    $('clear').hidden = p !== 'history' && p !== 'downloads';
+    $('clear').textContent = p === 'history' ? tr('Geçmişi temizle') : tr('Listeyi temizle');
+    if (p === 'history') $('clear').onclick = async () => { if ($('tool').hidden) await cleaner(); $('tool').hidden = !$('tool').hidden; };
+    else $('clear').onclick = async () => { await data.call('dlClear'); load(); };
+    if (VIEWS[p]) { const v = await VIEWS[p](); if (page() === p) $('list').replaceChildren(...v); return; }
+    const list = (await data.call(p)) || [];
+    if (page() !== p) return;
+    if (p === 'downloads' && $('tool').hidden) { $('tool').replaceChildren(await dlSettings()); $('tool').hidden = page() !== p; }
+    if (p === 'history' && openCleaner) { openCleaner = false; await cleaner(); $('tool').hidden = false; }
+    cache = list;
+    paint();
+  }
+
+  for (const p of Object.keys(NAV)) {
+    if (p === 'history' || p === 'about') document.querySelector('nav').append(el('hr'));
+    const b = el('button');
+    b.innerHTML = svg(NAV[p]); b.append(el('span', '', TITLES[p])); b.dataset.p = p; b.title = TITLES[p];
+    b.onclick = () => { location.hash = p; };
+    document.querySelector('nav').append(b);
+  }
+  window.addEventListener('hashchange', () => { $('q').value = ''; $('tool').hidden = true; $('list').replaceChildren(); load(); });
+  // Formlar (şifre, filtre) odak değişince silinmesin diye yalnızca liste sayfaları tazelenir
+  window.addEventListener('focus', () => { if (['history', 'bookmarks', 'downloads', 'extensions', 'start'].includes(page()) && !document.querySelector('.go input')?.value) load(); });
+  $('q').addEventListener('input', paint);
+  data.onDownloads((list) => { if (page() === 'downloads') { cache = list; paint(); } });
+  load();
+</script>
+</body>
+</html>
