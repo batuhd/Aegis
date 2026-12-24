@@ -304,7 +304,8 @@
       return [el('div', 'sheet',
         toggle(st, 'lazyTabs', tr('Sekmeleri tıklayınca yükle'), tr('Aegis açılınca yalnızca son baktığın sekme yüklenir.')),
         el('div', 'set', text(tr('Kullanılmayan sekmeleri uyut'), tr('Belleği boşaltır. Sekme tıklanınca yeniden yüklenir. Ses çalan ve içine yazı yazdığın sekmeler uyutulmaz.')), nap),
-        toggle(st, 'sleepPinned', tr('Sabitlenen sekmelere de uygula'), tr('Kapalıyken sabitlenen sekmeler hemen yüklenir ve uyumaz.')))];
+        toggle(st, 'sleepPinned', tr('Sabitlenen sekmelere de uygula'), tr('Kapalıyken sabitlenen sekmeler hemen yüklenir ve uyumaz.')),
+        el('div', 'set', text(tr('Yeni sekme arkaplanı'), tr('Canlı çiçekler yalnızca yeni sekme sayfası açıkken işlemci kullanır.')), select(tr('Yeni sekme arkaplanı'), [['live', tr('Canlı')], ['still', tr('Hareketsiz')], ['off', tr('Kapalı')]], st.startArt, (v) => save('startArt', v))))];
     },
 
     async security() {
@@ -571,7 +572,7 @@
       const left = el('section', '', el('h2', '', tr('Yer imleri')));
       if (d.bookmarks.length) left.append(el('div', 'tiles', ...d.bookmarks.slice(0, 12).map(tile))); else left.append(el('p', '', tr('Yer imi yok. Bir sayfadayken adres çubuğundaki yıldıza bas.')));
       if (d.bookmarks.length > 12) left.append(btn(tr('Tüm yer imleri'), () => { location.hash = 'bookmarks'; }));
-      data.call('startArt').then((src) => dither(canvas, src));
+      data.call('startArt').then((a) => { if (a) dither(canvas, a.src, a.live); });
       return [art, form, el('div', 'halves', left, right)];
     },
   };
@@ -580,11 +581,11 @@
   // Daniel Seghers'in gül çelengi (17. yy, telifsiz), 8x8 Bayer deseniyle karelere ayrılır ve nabız gibi atar
   const CELL = 2;
   const BAYER = (() => { let m = [[0]]; while (m.length < 8) { const n = m.length; m = Array.from({ length: n * 2 }, (_, y) => Array.from({ length: n * 2 }, (_, x) => m[y % n][x % n] * 4 + [[0, 2], [3, 1]][y < n ? 0 : 1][x < n ? 0 : 1])); } return m.flat().map((v) => (v + 0.5) / 64); })();
-  async function dither(canvas, src) {
+  async function dither(canvas, src, live) {
     const img = new Image();
     img.src = src;
     await img.decode();
-    const g = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)');
+    const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)'), still = () => !live || calm.matches;
     let W = 0, H = 0, tone, shade, rgb, out, last = 0, top;
     const place = () => document.querySelector('.go')?.getBoundingClientRect().top;
     function sample() {
@@ -611,10 +612,10 @@
       }
     }
     function draw(t) {
-      const beat = still.matches ? 1 : 1 + 0.22 * Math.sin(t / 900);
+      const beat = still() ? 0.6 : 0.62 + 0.34 * Math.sin(t / 900);
       for (let i = 0; i < tone.length; i++) {
-        const on = tone[i] * beat > BAYER[((i / W | 0) & 7) * 8 + (i % W & 7)];
-        out.data[i * 4] = rgb[i * 3]; out.data[i * 4 + 1] = rgb[i * 3 + 1]; out.data[i * 4 + 2] = rgb[i * 3 + 2]; out.data[i * 4 + 3] = on ? shade[i] : shade[i] * Math.min(0.5, tone[i] * 2); // sönük kare de çiçeğin koyu tonunu gösterir
+        const on = Math.min(1.25, tone[i]) * beat > BAYER[((i / W | 0) & 7) * 8 + (i % W & 7)];
+        out.data[i * 4] = rgb[i * 3]; out.data[i * 4 + 1] = rgb[i * 3 + 1]; out.data[i * 4 + 2] = rgb[i * 3 + 2]; out.data[i * 4 + 3] = on ? shade[i] : shade[i] * Math.min(0.3, tone[i] * 2); // sönük kare de çiçeğin koyu tonunu gösterir
       }
       g.putImageData(out, 0, 0);
     }
@@ -626,7 +627,7 @@
       if (tone && t - last > 80) {
         const moved = place() !== top; // sayfa kaydırıldı
         if (moved) sample();
-        if (moved || !still.matches) draw(t);
+        if (moved || !still()) draw(t);
         last = t;
       }
       requestAnimationFrame(loop);

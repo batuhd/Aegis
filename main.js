@@ -98,7 +98,7 @@ let ratio = 0.5;                  // sol panelin payı (0.2 – 0.8)
 const overlays = new Set();       // boş değilse web görünümleri gizli: menü / sürükleme / ayraç taşıma
 const LANGS = { tr: {}, en: require('./lang.js').en };
 const DEFAULTS = { lang: 'tr', adblock: true, adLevel: 'tracking', adOff: [], adFilters: '', startPage: false, bmBar: true, idleMin: 5, sleepMin: 15, sleepPinned: false, lazyTabs: true, fullUrl: false, urlComplete: true, volOn: false, volSites: {}, feeds: [], noCookies3p: false, noReferrer: true, lockClean: true, noJit: false, noWebgl: false, noWebgpu: false, smoothScroll: true, noWebrtc: false, gpc: false, lockQuitMin: 60, noHist: false, clearOnClose: false, cookieRules: {},
-  theme: 'system', underline: false, dlDir: '', dlAsk: false, dlDelete: false, tabSwitch: false, extNext: false, tabMru: false, tabPreview: true, tabGroup: true, askClose: false, cookieOn: false, ownPins: ['ad', 'vol', 'cookie'], pinnedExts: [], histDays: 0, histLast: 0, histAll: false };
+  theme: 'system', startArt: 'live', underline: false, dlDir: '', dlAsk: false, dlDelete: false, tabSwitch: false, extNext: false, tabMru: false, tabPreview: true, tabGroup: true, askClose: false, cookieOn: false, ownPins: ['ad', 'vol', 'cookie'], pinnedExts: [], histDays: 0, histLast: 0, histAll: false };
 let subOpen = false;              // yer imi/arama satırı görünüyor mu (app.html bildirir)
 let icons = {};                   // site -> simge; yalnızca geçmişteki siteler
 let after = null;                 // kilitliyken gereken ayarlar (ötekiler kilitlenince unutulur)
@@ -1459,6 +1459,7 @@ const CHECKS = {
   volOn: (v) => typeof v === 'boolean',
   lockQuitMin: (v) => [0, 15, 30, 60, 180].includes(v),
   theme: (v) => ['system', 'light', 'dark'].includes(v),
+  startArt: (v) => ['live', 'still', 'off'].includes(v),
   ownPins: (v) => Array.isArray(v) && v.length <= 3 && v.every((x) => ['ad', 'vol', 'cookie'].includes(x)),
   cookieRules: (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 500 && Object.entries(v).every(([h, x]) => h && siteOf('https://' + h) && hostOf('https://' + h) === h && ['allow', 'block', 'session'].includes(x)),
   adblock: (v) => typeof v === 'boolean',
@@ -1914,7 +1915,7 @@ app.whenReady().then(() => {
       case 'dataSize': return dataSize();
       case 'start': return startData();
       case 'startIcons': return startIcons();
-      case 'startArt': return 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'assets', 'flowers.jpg')).toString('base64');
+      case 'startArt': return settings.startArt === 'off' ? null : { live: settings.startArt === 'live', src: 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'assets', 'flowers.jpg')).toString('base64') };
       case 'go': if (typeof a === 'string' && a.trim()) e.sender.loadURL(toUrl(a)); return true;
       case 'set': return setSetting(a);
       case 'password': return setPassword('main', a);

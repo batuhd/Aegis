@@ -186,6 +186,8 @@ exports.en = {
   'Çoğalt': 'Duplicate', 'Sesi aç': 'Unmute', 'Sesi kapat': 'Mute', 'Kapat': 'Close', 'Diğer sekmeleri kapat': 'Close other tabs', 'Sağdaki sekmeleri kapat': 'Close tabs to the right', 'Kapatılan sekmeyi aç': 'Reopen closed tab', 'Web sayfası': 'Web page', 'Sayfa kaydedilemedi': 'Couldn\'t save the page',
   // şifre hataları
   'Mevcut şifre yanlış': 'Current password is wrong', 'En az 8 karakter': 'At least 8 characters', 'En az 8 karakter olmalı': 'Must be at least 8 characters', 'İkinci şifreyle aynı olamaz': 'Can\'t be the same as the second password', 'En az 4 karakter olmalı': 'Must be at least 4 characters', 'Mevcut şifreyle aynı olamaz': 'Can\'t be the same as the current password',
+  // yeni sekme arkaplanı
+  'Yeni sekme arkaplanı': 'New tab background', 'Canlı çiçekler yalnızca yeni sekme sayfası açıkken işlemci kullanır.': 'Live flowers use the processor only while the new tab page is open.', 'Canlı': 'Live', 'Hareketsiz': 'Still',
   // izinler ve eklenti onayı
   '{0} {1} istiyor': '{0} wants to {1}', 'bildirim göstermek': 'show notifications', 'panonu okumak': 'read your clipboard', 'kameranı kullanmak': 'use your camera', 'mikrofonunu kullanmak': 'use your microphone', 'mikrofonunu ve kameranı kullanmak': 'use your microphone and camera',
   'Seçimin Aegis kapanana kadar hatırlanır.': 'Your choice is remembered until Aegis closes.', 'İzin ver': 'Allow', '{0} ek izin istiyor': '{0} wants more permissions', '{0} eklensin mi?': 'Add {0}?', 'Bu eklenti şunları yapabilecek:': 'This extension will be able to:', 'Özel bir izin istemiyor.': 'It asks for no special permissions.', 'Eklentiyi ekle': 'Add extension',
