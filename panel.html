@@ -120,10 +120,9 @@
   body.start nav, body.start header { display:none; }
   body.start main { position:relative; padding:0 40px 60px; overflow:auto; }
   body.start #list { position:relative; max-width:900px; margin:0 auto; }
-  /* arkaplan: her kare 6 piksel; ince çizgiler kareleri ayırır */
+  /* arkaplan: tablo 2 piksellik karelerle çizilir */
   .art { position:fixed; inset:0; overflow:hidden; pointer-events:none; animation:bloom 1.2s ease-out; }
   .art canvas { position:absolute; left:0; top:0; image-rendering:pixelated; }
-  .art::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(var(--page) 0 1px, transparent 1px 6px), repeating-linear-gradient(90deg, var(--page) 0 1px, transparent 1px 6px); }
   .art ~ * { position:relative; }
   @keyframes bloom { from { opacity:0; } }
   .go { display:flex; align-items:center; gap:16px; height:64px; margin:8vh 0 40px; padding:0 8px 0 18px; border-radius:32px; background:var(--card); border:1.5px solid transparent; }
@@ -579,7 +578,7 @@
 
   // ---- başlangıç sayfası arkaplanı ----
   // Daniel Seghers'in gül çelengi (17. yy, telifsiz), 8x8 Bayer deseniyle karelere ayrılır ve nabız gibi atar
-  const CELL = 6;
+  const CELL = 2;
   const BAYER = (() => { let m = [[0]]; while (m.length < 8) { const n = m.length; m = Array.from({ length: n * 2 }, (_, y) => Array.from({ length: n * 2 }, (_, x) => m[y % n][x % n] * 4 + [[0, 2], [3, 1]][y < n ? 0 : 1][x < n ? 0 : 1])); } return m.flat().map((v) => (v + 0.5) / 64); })();
   async function dither(canvas, src) {
     const img = new Image();
@@ -596,18 +595,18 @@
       const k = Math.max(W / img.width, H / img.height) * 1.12, w = img.width * k, h = img.height * k;
       g.imageSmoothingQuality = 'high';
       const shot = (blur) => { g.clearRect(0, 0, W, H); g.filter = blur; g.drawImage(img, (W - w) / 2, H * 0.84 - h * 0.5, w, h); return g.getImageData(0, 0, W, H).data; };
-      const px = shot('none'), soft = shot('blur(4px)');
+      const px = shot('none'), soft = shot('blur(9px)');
       canvas.parentNode.style.right = innerWidth - document.querySelector('main').clientWidth - document.querySelector('main').offsetLeft + 'px'; // kaydırma çubuğu açıkta kalır
       tone = new Float32Array(W * H); shade = new Uint8Array(W * H); rgb = new Uint8ClampedArray(W * H * 3); out = g.createImageData(W, H);
-      const boxes = [...document.querySelectorAll('.go, .halves section')].map((e) => { const r = e.getBoundingClientRect(); return [r.left / CELL, r.top / CELL, r.right / CELL, r.bottom / CELL]; });
+      const boxes = [...document.querySelectorAll('.go, .halves')].map((e) => { const r = e.getBoundingClientRect(); return [r.left / CELL, r.top / CELL, r.right / CELL, r.bottom / CELL]; });
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = y * W + x, r = px[i * 4], gr = px[i * 4 + 1], b = px[i * 4 + 2], l = (0.299 * r + 0.587 * gr + 0.114 * b) / 255;
         let away = 1;
-        for (const [x0, y0, x1, y1] of boxes) away = Math.min(away, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) / 16);
+        for (const [x0, y0, x1, y1] of boxes) away = Math.min(away, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) / 45);
         const around = (0.299 * soft[i * 4] + 0.587 * soft[i * 4 + 1] + 0.114 * soft[i * 4 + 2]) / 255;
-        tone[i] = Math.max(0, (l - 0.19) * 1.35 + (l - around) * 2.2); // çevresinden farkı yaprak kenarlarını ortaya çıkarır
+        tone[i] = Math.max(0, (l - 0.185) * 2.4 + (l - around) * 3); // çevresinden farkı yaprak kenarlarını ortaya çıkarır
         shade[i] = 28 + 210 * away; // yazıların arkasında soluk kalır
-        const up = 215 / Math.max(120, r, gr, b); // yanan kare kendi rengini taşır, biraz parlatılır
+        const up = 1.12 * Math.pow(Math.max(40, r, gr, b) / 255, -0.35); // kare kendi tonunu taşır, koyular biraz açılır
         rgb[i * 3] = r * up; rgb[i * 3 + 1] = gr * up; rgb[i * 3 + 2] = b * up;
       }
     }
@@ -615,7 +614,7 @@
       const beat = still.matches ? 1 : 1 + 0.22 * Math.sin(t / 900);
       for (let i = 0; i < tone.length; i++) {
         const on = tone[i] * beat > BAYER[((i / W | 0) & 7) * 8 + (i % W & 7)];
-        out.data[i * 4] = rgb[i * 3]; out.data[i * 4 + 1] = rgb[i * 3 + 1]; out.data[i * 4 + 2] = rgb[i * 3 + 2]; out.data[i * 4 + 3] = on ? shade[i] : 0;
+        out.data[i * 4] = rgb[i * 3]; out.data[i * 4 + 1] = rgb[i * 3 + 1]; out.data[i * 4 + 2] = rgb[i * 3 + 2]; out.data[i * 4 + 3] = on ? shade[i] : shade[i] * Math.min(0.5, tone[i] * 2); // sönük kare de çiçeğin koyu tonunu gösterir
       }
       g.putImageData(out, 0, 0);
     }
