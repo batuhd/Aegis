@@ -788,10 +788,10 @@ function newTab() {
 const isStart = (t) => t.internal && t.view.webContents.getURL() === PANEL_URL + '#start';
 
 // Birden çok sekme birlikte kapanacaksa (ayar açıksa) önce sorulur
-const sureMany = (n) => !settings.askClose || n < 2 || dialog.showMessageBoxSync(win, { type: 'question', message: tr('{0} sekme kapatılsın mı?', n), buttons: [tr('Kapat'), tr('Vazgeç')], defaultId: 0, cancelId: 1, noLink: true }) === 0;
-function closeMany(list) {
+const sureMany = async (n) => !settings.askClose || n < 2 || ask({ title: tr('{0} sekme kapatılsın mı?', n), yes: tr('Kapat'), now: true });
+async function closeMany(list) {
   list = list.filter((x) => !x.pinned);
-  if (sureMany(list.length)) for (const x of list) closeTab(x.id);
+  if (await sureMany(list.length)) for (const x of list) closeTab(x.id);
 }
 
 function closeTab(id) {
@@ -1696,10 +1696,22 @@ async function wipeAll(keepVault) {
 
 // ---------- kapanış ----------
 let relaunch = false;
-// false: vazgeçildi. Dosya adları kilitliyken gösterilmez.
+let asked = 0;                    // sekme sorusunun açıldığı an; -1: "Kapat" dendi
+// true: kapan, false: vazgeçildi, null: cevap bekleniyor. Dosya adları kilitliyken gösterilmez.
 function closeAsk() {
   const files = opt('dlDelete') ? leftovers() : [];
-  if (!files.length) return !unlocked || sureMany(tabs.length);
+  if (!files.length) {
+    // Soru açıkken yeniden kapatmaya basmak "evet" sayılır: arayüz yanıt vermese de pencere kapanabilsin
+    if (!unlocked || !settings.askClose || tabs.length < 2 || asked < 0 || (asked && Date.now() - asked > 2000)) return true;
+    if (!asked) {
+      asked = Date.now();
+      if (win.isMinimized()) win.restore(); // görev çubuğundan kapatıldıysa soru görünsün
+      win.focus();
+      sureMany(tabs.length).then((ok) => { asked = ok ? -1 : 0; if (ok) win.close(); else relaunch = false; });
+    }
+    return null;
+  }
+  asked = 0;
   const names = files.slice(0, 8).map((f) => path.basename(f.path)).join('\n') + (files.length > 8 ? '\n…' : '');
   const pick = dialog.showMessageBoxSync(win, { type: 'warning', message: tr('Dikkat: Aegis\'ten inen {0} dosya silinecek', files.length), detail: (unlocked ? names + '\n\n' : '') + tr('Silinen dosyalar geri gelmez.'),
     buttons: [tr('Sil ve kapat'), tr('Dosyaları tut ve kapat'), tr('Vazgeç')], defaultId: 2, cancelId: 2, noLink: true });
@@ -1749,7 +1761,9 @@ app.whenReady().then(() => {
   // Pencereyle birlikte sekmeler de yok edilir; oturum ondan önce yazılmalı
   win.on('blur', endCycle);
   win.on('close', (e) => {
-    if (!closeAsk()) { e.preventDefault(); relaunch = false; return; }
+    const ok = closeAsk();
+    if (ok === false) relaunch = false;
+    if (!ok) return e.preventDefault();
     saveAll(); if (dek) cleanUp(); unlocked = false; clearTimeout(idleTimer);
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

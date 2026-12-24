@@ -571,7 +571,7 @@
   }
   vault.onBmEdit((t, added) => bmEdit(t, added));
 
-  // Aegis'in soru penceresi (eklenti onayı, site izinleri)
+  // Aegis'in soru penceresi (eklenti onayı, site izinleri, sekme kapatma)
   let asking = null;
   let askWait = null;
   vault.onAsk((q) => {
@@ -584,9 +584,9 @@
     $('ask').hidden = false;
     showOverlay('ask'); // menüden önce: açık menünün anlık görüntüsü korunur
     closeMenu();
-    $('askno').focus();
-    // Yanlışlıkla onaylanmasın: düğme bir saniye sonra açılır
-    $('askyes').disabled = true;
+    // İzinler yanlışlıkla onaylanmasın: düğme bir saniye sonra açılır
+    $('askyes').disabled = !q.now;
+    $(q.now ? 'askyes' : 'askno').focus();
     clearTimeout(askWait);
     askWait = setTimeout(() => { $('askyes').disabled = false; }, 1000);
   });
