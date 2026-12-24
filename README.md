@@ -6,6 +6,8 @@
 
 <p align="center">Anahtarı sende olan bir tarayıcı.</p>
 
+<p align="center">Türkçe | <a href="README.en.md">English</a></p>
+
 <p align="center">
   <img src="docs/yeni-sekme.jpg" alt="Aegis'in yeni sekme sayfası: arama kutusu, yer imleri, son girilen siteler ve arkada noktalarla çizilmiş bir gül çelengi">
 </p>

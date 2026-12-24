@@ -4,6 +4,8 @@
 
 <h1 align="center">Aegis ve Sinope</h1>
 
+<p align="center">Türkçe | <a href="STORY.md">English</a></p>
+
 ## Kalkan ve yemin
 
 Homeros, Zeus'u sık sık *aegis taşıyan* diye anar. Aegis onun kalkanıdır. Kaldırıp salladığında İda Dağı buluta gömülür, ordular dağılır. Arada bir kızı Athena'ya da ödünç verir.
