@@ -1,1 +1,91 @@
-# Aegis
+<p align="center">
+  <img src="assets/logo-256.png" width="112" alt="">
+</p>
+
+<h1 align="center">Aegis</h1>
+
+<p align="center">Anahtarı sende olan bir tarayıcı.</p>
+
+<p align="center">
+  <img src="docs/yeni-sekme.jpg" alt="Aegis'in yeni sekme sayfası: arama kutusu, yer imleri, son girilen siteler ve arkada noktalarla çizilmiş bir gül çelengi">
+</p>
+
+Aegis, Windows için Chromium tabanlı bir web tarayıcısı. Şifreyle açılır. Geçmişini, yer imlerini ve açık sekmelerini diskte şifreli tutar. Reklamları ve izleyicileri engeller. Kameranı, mikrofonunu ya da panonu isteyen siteye kapıyı kendisi açmaz, önce sana sorar.
+
+## Neler yapar
+
+**Kilit**
+
+- Geçmiş, yer imleri, açık sekmeler ve ayarlar diske AES-256-GCM ile şifrelenip yazılır. Anahtarı yalnızca senin şifren açar.
+- Beş dakika dokunmazsan kilitlenir. Süreyi değiştirebilirsin. Baktığın sekmede video ya da ses çalıyorsa kilitlenmez.
+- Kilitlenince anahtarı ve verilerini bellekten bırakır, Aegis'ten kopyaladığın metni panodan siler.
+- Bir saat kilitli kalırsa kapanır. Sekmelerin sonraki açılışta geri gelir.
+
+**Gizlilik**
+
+- Reklamları ve izleyicileri uBlock Origin ve EasyList listeleriyle engeller. Kendi filtreni yazabilir, istediğin sitede engellemeyi kapatabilirsin.
+- Kamera, mikrofon, bildirim ve pano için sorar. Konum isteklerini baştan reddeder. Kameran açıkken bunu adres çubuğunda yazar.
+- Bir bağlantıya tıkladığında yeni site, hangi siteden geldiğini göremez.
+- Her site için ayrı çerez kuralı koyabilir, kapanışta çerezleri ve site verilerini sildirebilir ya da geçmişi hiç tutmayabilirsin.
+- İstersen üçüncü taraf çerezlerini engeller, WebRTC'nin IP adresini göstermesini önler, sitelere verilerini satmamalarını söyler (Global Privacy Control).
+- Daha sıkı koruma için JIT, WebGL ve WebGPU kapatılabilir.
+
+**Sekmeler**
+
+- İki sayfayı yan yana açar: sekmeyi pencerenin sağına ya da soluna sürükle.
+- Sekmeleri gruplar, sabitler, üstünde durunca önizleme gösterir.
+- Kaldığın yerden devam eder. Kullanmadığın sekmeleri uyutup belleği boşaltır.
+- Yeni sekmede Google ya da Aegis'in kendi sayfası açılır. Yukarıdaki güller ikincisinde, Ayarlar > Genel'den seçilir.
+
+**Yanında gelenler**
+
+- Çerez düzenleyici ve sekmenin sesini %600'e kadar açan ses yükseltici. Ayarlar > Eklentiler'den açılır.
+- RSS okuyucu.
+- Chrome Web Mağazası'ndan eklenti kurma.
+- O açılışta inen dosyaları kapanırken silme. Silmeden önce uyarır.
+- Türkçe ve İngilizce arayüz.
+
+## Kurulum
+
+Windows ve [Node.js](https://nodejs.org) 22.12 ya da üstü gerekir.
+
+```
+git clone https://github.com/batuhd/Aegis.git
+cd Aegis
+npm install
+npm start
+```
+
+İlk açılışta Electron indiği için biraz bekletir.
+
+Kendi başına çalışan bir uygulama klasörü üretmek için:
+
+```
+npm run build
+```
+
+`release/Aegis` klasörü oluşur, içindeki `Aegis.exe` ile açılır. Taşırken klasörün tamamını taşı.
+
+PowerShell `npm.ps1` dosyasını çalıştıramadığını söylerse `npm` yerine `npm.cmd` yaz.
+
+## Bilmen gerekenler
+
+- **Şifreni kimse kurtaramaz.** Unutursan tek yol her şeyi silip baştan başlamak.
+- **Her şey şifreli değil.** Çerezler, önbellek ve eklentiler Chromium'un kendi klasöründe şifresiz durur. Dil ve reklam engelleme düzeyi gibi, kilit açılmadan gereken birkaç ayar da öyle.
+- **Kendini güncellemez.** Güvenlik yamalarını almak için yeni sürümü senin kurman gerekir.
+- **Seni görünmez yapmaz.** Girdiğin siteler IP adresini görür. VPN'in ya da Tor'un yerini tutmaz.
+- **Bağımsız bir güvenlik denetiminden geçmedi.**
+
+## Teşekkür
+
+Aegis bu projelerin üstünde duruyor: [Chromium](https://www.chromium.org/), [Electron](https://www.electronjs.org/), [Ghostery Adblocker](https://github.com/ghostery/adblocker), [uBlock Origin](https://github.com/gorhill/uBlock), [EasyList](https://easylist.to/) ve [electron-browser-shell](https://github.com/samuelmaddock/electron-browser-shell).
+
+Yeni sekmedeki tablo: Daniel Seghers (Anvers, 1590–1661), *Garland of roses and ivy suspended by ribbons, with a cabbage white and a tortoiseshell butterfly*. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Daniel_seghers_a_garland_of_roses_and_ivy_suspended_by_ribbons_with_a073258%29.jpg), kamu malı.
+
+---
+
+<p align="center">Adını Zeus'un kalkanından aldı, inadını Sinope'den.</p>
+
+<p align="center">
+  <a href="docs/HIKAYE.md"><img src="docs/hikaye-tusu.svg" height="46" alt="Aegis ve Sinope'nin hikâyesini oku"></a>
+</p>
