@@ -1914,6 +1914,7 @@ app.whenReady().then(() => {
       case 'dataSize': return dataSize();
       case 'start': return startData();
       case 'startIcons': return startIcons();
+      case 'startArt': return 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'assets', 'flowers.jpg')).toString('base64');
       case 'go': if (typeof a === 'string' && a.trim()) e.sender.loadURL(toUrl(a)); return true;
       case 'set': return setSetting(a);
       case 'password': return setPassword('main', a);

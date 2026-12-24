@@ -120,9 +120,13 @@
   body.start nav, body.start header { display:none; }
   body.start main { position:relative; padding:0 40px 60px; overflow:auto; }
   body.start #list { position:relative; max-width:900px; margin:0 auto; }
-  .mark { position:fixed; right:-150px; bottom:-250px; width:620px; height:620px; opacity:.06; pointer-events:none; animation:open 1s cubic-bezier(.2,.8,.2,1); }
-  @keyframes open { from { transform:rotate(-60deg) scale(.9); opacity:0; } }
-  .go { display:flex; align-items:center; gap:16px; height:64px; margin:15vh 0 52px; padding:0 8px 0 18px; border-radius:32px; background:var(--card); border:1.5px solid transparent; }
+  /* arkaplan: her kare 6 piksel; ince çizgiler kareleri ayırır */
+  .art { position:fixed; inset:0; overflow:hidden; pointer-events:none; animation:bloom 1.2s ease-out; }
+  .art canvas { position:absolute; left:0; top:0; image-rendering:pixelated; }
+  .art::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(var(--page) 0 1px, transparent 1px 6px), repeating-linear-gradient(90deg, var(--page) 0 1px, transparent 1px 6px); }
+  .art ~ * { position:relative; }
+  @keyframes bloom { from { opacity:0; } }
+  .go { display:flex; align-items:center; gap:16px; height:64px; margin:8vh 0 40px; padding:0 8px 0 18px; border-radius:32px; background:var(--card); border:1.5px solid transparent; }
   .go:hover { background:#28272c; }
   .go:focus-within { border-color:var(--accent); background:var(--side); }
   .go img { width:36px; height:36px; flex:none; transition:transform .45s cubic-bezier(.2,.8,.2,1); }
@@ -151,7 +155,7 @@
   @media (max-width:760px) {
     body.rss #list { display:block; } .rs { position:static; width:auto; height:auto; } .rr { padding:26px 22px 60px; }
     nav { width:62px; padding:20px 8px; } nav span { display:none; } nav div { margin-left:7px; } nav button { justify-content:center; padding:11px 0; }
-    .halves { grid-template-columns:minmax(0,1fr); gap:30px; } .go { margin:8vh 0 34px; } body.start main { padding:0 22px 40px; }
+    .halves { grid-template-columns:minmax(0,1fr); gap:30px; } .go { margin:6vh 0 34px; } body.start main { padding:0 22px 40px; }
     main { padding:26px 22px 40px; } header { flex-wrap:wrap; }
   }
   @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
@@ -554,8 +558,8 @@
     // Başlangıç sayfası: arama, yer imleri, son girilen siteler (site başına en son bakılan sayfa)
     async start() {
       const d = await data.call('start');
-      const mark = el('img', 'mark'), logo = el('img'), q = el('input'), go = el('button'), form = el('form', 'go', logo, q, go);
-      mark.src = logo.src = 'assets/logo-256.png'; mark.alt = logo.alt = '';
+      const canvas = el('canvas'), art = el('div', 'art', canvas), logo = el('img'), q = el('input'), go = el('button'), form = el('form', 'go', logo, q, go);
+      logo.src = 'assets/logo-256.png'; logo.alt = '';
       q.placeholder = tr('Ara veya adres gir'); q.setAttribute('aria-label', q.placeholder); q.spellcheck = false; q.autocomplete = 'off';
       go.innerHTML = svg('<path d="M3 8h10M8.500 3.500L13 8l-4.500 4.500"/>'); go.title = tr('Git'); go.setAttribute('aria-label', tr('Git'));
       form.onsubmit = (e) => { e.preventDefault(); data.call('go', q.value); };
@@ -568,9 +572,68 @@
       const left = el('section', '', el('h2', '', tr('Yer imleri')));
       if (d.bookmarks.length) left.append(el('div', 'tiles', ...d.bookmarks.slice(0, 12).map(tile))); else left.append(el('p', '', tr('Yer imi yok. Bir sayfadayken adres çubuğundaki yıldıza bas.')));
       if (d.bookmarks.length > 12) left.append(btn(tr('Tüm yer imleri'), () => { location.hash = 'bookmarks'; }));
-      return [mark, form, el('div', 'halves', left, right)];
+      data.call('startArt').then((src) => dither(canvas, src));
+      return [art, form, el('div', 'halves', left, right)];
     },
   };
+
+  // ---- başlangıç sayfası arkaplanı ----
+  // Daniel Seghers'in gül çelengi (17. yy, telifsiz), 8x8 Bayer deseniyle karelere ayrılır ve nabız gibi atar
+  const CELL = 6;
+  const BAYER = (() => { let m = [[0]]; while (m.length < 8) { const n = m.length; m = Array.from({ length: n * 2 }, (_, y) => Array.from({ length: n * 2 }, (_, x) => m[y % n][x % n] * 4 + [[0, 2], [3, 1]][y < n ? 0 : 1][x < n ? 0 : 1])); } return m.flat().map((v) => (v + 0.5) / 64); })();
+  async function dither(canvas, src) {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const g = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)');
+    let W = 0, H = 0, tone, shade, rgb, out, last = 0, top;
+    const place = () => document.querySelector('.go')?.getBoundingClientRect().top;
+    function sample() {
+      top = place();
+      W = canvas.width = Math.ceil(innerWidth / CELL); H = canvas.height = Math.ceil(innerHeight / CELL);
+      Object.assign(canvas.style, { width: W * CELL + 'px', height: H * CELL + 'px' });
+      // Güllerin ortası (tablonun yarısı) yazıların altına gelir; üstteki dallar iki yandan çıkar
+      const k = Math.max(W / img.width, H / img.height) * 1.12, w = img.width * k, h = img.height * k;
+      g.imageSmoothingQuality = 'high';
+      const shot = (blur) => { g.clearRect(0, 0, W, H); g.filter = blur; g.drawImage(img, (W - w) / 2, H * 0.84 - h * 0.5, w, h); return g.getImageData(0, 0, W, H).data; };
+      const px = shot('none'), soft = shot('blur(4px)');
+      canvas.parentNode.style.right = innerWidth - document.querySelector('main').clientWidth - document.querySelector('main').offsetLeft + 'px'; // kaydırma çubuğu açıkta kalır
+      tone = new Float32Array(W * H); shade = new Uint8Array(W * H); rgb = new Uint8ClampedArray(W * H * 3); out = g.createImageData(W, H);
+      const boxes = [...document.querySelectorAll('.go, .halves section')].map((e) => { const r = e.getBoundingClientRect(); return [r.left / CELL, r.top / CELL, r.right / CELL, r.bottom / CELL]; });
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x, r = px[i * 4], gr = px[i * 4 + 1], b = px[i * 4 + 2], l = (0.299 * r + 0.587 * gr + 0.114 * b) / 255;
+        let away = 1;
+        for (const [x0, y0, x1, y1] of boxes) away = Math.min(away, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) / 16);
+        const around = (0.299 * soft[i * 4] + 0.587 * soft[i * 4 + 1] + 0.114 * soft[i * 4 + 2]) / 255;
+        tone[i] = Math.max(0, (l - 0.19) * 1.35 + (l - around) * 2.2); // çevresinden farkı yaprak kenarlarını ortaya çıkarır
+        shade[i] = 28 + 210 * away; // yazıların arkasında soluk kalır
+        const up = 215 / Math.max(120, r, gr, b); // yanan kare kendi rengini taşır, biraz parlatılır
+        rgb[i * 3] = r * up; rgb[i * 3 + 1] = gr * up; rgb[i * 3 + 2] = b * up;
+      }
+    }
+    function draw(t) {
+      const beat = still.matches ? 1 : 1 + 0.22 * Math.sin(t / 900);
+      for (let i = 0; i < tone.length; i++) {
+        const on = tone[i] * beat > BAYER[((i / W | 0) & 7) * 8 + (i % W & 7)];
+        out.data[i * 4] = rgb[i * 3]; out.data[i * 4 + 1] = rgb[i * 3 + 1]; out.data[i * 4 + 2] = rgb[i * 3 + 2]; out.data[i * 4 + 3] = on ? shade[i] : 0;
+      }
+      g.putImageData(out, 0, 0);
+    }
+    const watch = new ResizeObserver(() => { if (canvas.isConnected) { sample(); draw(last); } });
+    watch.observe(document.body); watch.observe($('list'));
+    // Sekme görünmezken tarayıcı kare istemez; saniyede 12 kare yeter
+    const loop = (t) => {
+      if (!canvas.isConnected) return watch.disconnect();
+      if (tone && t - last > 80) {
+        const moved = place() !== top; // sayfa kaydırıldı
+        if (moved) sample();
+        if (moved || !still.matches) draw(t);
+        last = t;
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
 
   // ---- listeler: geçmiş, yer imleri, indirilenler ----
   function rows() {
