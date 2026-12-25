@@ -14,6 +14,8 @@ window.addEventListener('input', (e) => { if (e.isTrusted && Date.now() - typed 
 window.addEventListener('mousedown', () => ipcRenderer.send('pane'), { passive: true, capture: true });
 // Kilitlenince pano temizlensin diye yalnızca "bir şey kopyalandı" haberi gider
 for (const ev of ['copy', 'cut']) window.addEventListener(ev, (e) => { if (e.isTrusted) ipcRenderer.send('copied'); }, { passive: true, capture: true });
+// Sekme, sayfa ilk kez çizilene kadar koyu zeminde bekler
+if (process.isMainFrame) new PerformanceObserver((_l, o) => { o.disconnect(); ipcRenderer.send('painted'); }).observe({ type: 'paint', buffered: true });
 // Başka siteden gelindiyse sayfa, önceki adresi betikle de göremesin
 if (process.isMainFrame && process.argv.includes('--aegis-noref') && document.referrer) {
   const base = (h) => { const p = h.split('.'); return p.slice(/^(com|co|gov|edu|org|net|gen|ac|bel|k12)$/.test(p.at(-2)) ? -3 : -2).join('.'); };
@@ -97,6 +99,7 @@ if (location.protocol === 'file:') {
       setup: (pw) => ipcRenderer.invoke('vault:setup', pw),
       unlock: (pw) => ipcRenderer.invoke('vault:unlock', pw),
       reset: (confirm) => ipcRenderer.invoke('vault:reset', confirm),
+      onOpening: on('vault:opening'),
       lock: send('app:lock'),
       go: send('app:go'),
       nav: send('app:nav'),

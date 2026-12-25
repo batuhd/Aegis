@@ -11,12 +11,17 @@
   .art { position:fixed; inset:0; overflow:hidden; pointer-events:none; animation:bloom 1.2s ease-out; }
   .art canvas { position:absolute; left:0; top:0; image-rendering:pixelated; }
   @keyframes bloom { from { opacity:0; } }
-  .card { position:relative; display:flex; flex-direction:column; gap:12px; width:320px; padding:32px; border-radius:16px; background:#232227; border:1px solid #44424a; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .card { position:relative; display:flex; flex-direction:column; gap:12px; width:320px; padding:32px; border-radius:16px; background:#232227; border:1px solid #44424a; box-shadow:0 20px 60px rgba(0,0,0,.5); animation:rise .32s cubic-bezier(.2,.8,.2,1); }
+  @keyframes rise { from { opacity:0; transform:translateY(12px) scale(.98); } }
+  /* şifre doğru: çiçekler ve kutu solar, tarayıcı gelir */
+  .art, .card { transition:opacity .13s ease-out; }
+  .open .art, .open .card { opacity:0; }
   .card[hidden] { display:none; }
   form { display:flex; flex-direction:column; gap:12px; margin:0; }
   .logo { width:88px; height:88px; margin:0 auto 4px; display:block; }
   h3 { margin:0 0 4px; font-size:20px; font-weight:600; text-align:center; }
-  input, button { padding:11px 12px; border-radius:10px; border:1px solid #44424a; background:#17161a; color:#f3f1f4; font:inherit; outline:0; }
+  input, button { padding:11px 12px; border-radius:10px; border:1px solid #44424a; background:#17161a; color:#f3f1f4; font:inherit; outline:0; transition:background-color .12s, border-color .15s, box-shadow .15s, transform .12s; }
+  button:active:not(:disabled) { transform:scale(.98); }
   input:focus { border-color:#ffe01b; box-shadow:0 0 0 3px rgba(255,224,27,.15); }
   button.main { background:#ffe01b; border:0; color:#1a1400; font-weight:600; cursor:pointer; }
   button.main:hover { background:#ffe95c; }
@@ -29,7 +34,7 @@
   #msg.ok { color:#ffe01b; }
   .hint { color:#b1adb7; font-size:12px; text-align:center; line-height:1.4; }
   .warn { color:#fca5a5; font-size:13px; line-height:1.5; }
-  @media (prefers-reduced-motion:reduce) { .art { animation:none; } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
@@ -84,12 +89,19 @@
     $('pw').value = $('pw2').value = '';
     $('pw').focus();
   }
-  // Kilitlenirken Aegis yeniden başlar: kapanmak üzere olan bu pencereye şifre yazılmasın
-  if (location.search === '?closing') { for (const x of document.querySelectorAll('#f input, #f button, #forgot')) x.hidden = true; $('sub').textContent = tr('Kilitleniyor…'); }
+  // Kilitlenirken Aegis yeniden başlar: kapanmak üzere olan bu pencereye şifre yazılmasın, çiçekler de boşuna açılmasın
+  const closing = location.search === '?closing';
+  if (closing) { for (const x of document.querySelectorAll('#f input, #f button, #forgot')) x.hidden = true; $('sub').textContent = tr('Kilitleniyor…'); }
   else initMode();
   // Başında kimse yokken çiçekler durur, fare oynayınca sürer
-  vault.art().then((a) => { if (a) dither($('art'), a.src, a.live, '.bar', 60000); });
+  if (!closing) vault.art().then((a) => { if (a) dither($('art'), a.src, a.live, '.bar', 60000); });
 
+  // Olmadı: yazı çıkar, kutu başını iki yana sallar
+  function no(text) {
+    $('msg').className = '';
+    $('msg').textContent = text;
+    if (!matchMedia('(prefers-reduced-motion:reduce)').matches) $('main').animate([0, -9, 8, -6, 4, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })), 380);
+  }
   let busy = false;
   $('f').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -97,18 +109,23 @@
     $('msg').className = ''; $('msg').textContent = '';
     const pw = $('pw').value;
     let r;
-    if (setup && pw !== $('pw2').value) { $('msg').textContent = tr('Şifreler uyuşmuyor'); return; }
+    if (setup && pw !== $('pw2').value) return no(tr('Şifreler uyuşmuyor'));
     // Site verisi açılırken bir iki saniye geçer
     const slow = setTimeout(() => { $('msg').className = 'ok'; $('msg').textContent = tr('Açılıyor…'); }, 400);
     busy = true;
+    $('art').dataset.full = 1;
     try { r = await (setup ? vault.setup(pw) : vault.unlock(pw)); } finally { busy = false; clearTimeout(slow); }
-    if (r && !r.ok) {
-      $('msg').className = '';
-      $('msg').textContent = r.error || (r.wait ? tr('Yanlış şifre. {0} sn bekle.', r.wait) : tr('Hata'));
+    if (r?.ok) return;
+    document.body.className = '';
+    delete $('art').dataset.full;
+    if (r) {
+      no(r.error || (r.wait ? tr('Yanlış şifre. {0} sn bekle.', r.wait) : tr('Hata')));
       $('pw').value = '';
       $('pw').focus();
     }
   });
+
+  vault.onOpening(() => { document.body.className = 'open'; });
 
   // Kapanırken inen dosyalar kilit ekranında da sorulur
   vault.onAsk((q) => {

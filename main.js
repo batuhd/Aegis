@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, ipcMain, session, shell, Menu, clipboard, dialog, nativeImage, nativeTheme } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, session, shell, Menu, clipboard, dialog, nativeImage, nativeTheme, systemPreferences } = require('electron');
 const { execFile } = require('child_process');
 const { getDomain } = require('tldts-experimental');
 const { ElectronBlocker, adsLists, adsAndTrackingLists, fullLists } = require('@ghostery/adblocker-electron');
@@ -22,6 +22,7 @@ const PARTITION = 'persist:vault';
 const HOME = 'https://www.google.com/';
 const PAGES = ['general', 'address', 'performance', 'security', 'history', 'bookmarks', 'downloads', 'extensions', 'rss', 'adblock', 'password', 'about', 'tabs', 'sites'];
 const OVERLAYS = ['drag', 'menu', 'resize', 'ask'];
+const DARK = '#17161a';          // app.html'deki --page
 const PANEL = path.join(__dirname, 'panel.html');
 const PANEL_URL = pathToFileURL(PANEL).href;
 
@@ -519,7 +520,7 @@ function activate(id) {
   layout();
   t.view.webContents.focus();
   exts?.selectTab(t.view.webContents);
-  pushState();
+  pushStateNow(); // tıklanan sekme beklemeden öne çıksın
 }
 
 // ---------- sekme önizlemesi ----------
@@ -535,14 +536,16 @@ function showTip(id, x) {
   if (!tip) {
     tip = new WebContentsView({ webPreferences: { sandbox: true, contextIsolation: true } });
     tip.setBackgroundColor('#00000000');
+    tip.setVisible(false);
     tip.webContents.loadFile(path.join(__dirname, 'tip.html'));
   }
-  const img = t.id === activeId || t.internal ? '' : t.thumb || '', w = 264, [cw] = win.getContentSize();
-  const d = { title: t.title || urlOf(t), host: t.internal ? 'Aegis' : hostOf(urlOf(t)), note: t.asleep ? tr('Uyuyor, tıklayınca yüklenir') : '', img };
+  const img = t.id === activeId || t.internal ? '' : t.thumb || '', w = 264, [cw] = win.getContentSize(), was = tip.getVisible();
+  const d = { title: t.title || urlOf(t), host: t.internal ? 'Aegis' : hostOf(urlOf(t)), note: t.asleep ? tr('Uyuyor, tıklayınca yüklenir') : '', img, was };
   tip.webContents.executeJavaScript(`show(${JSON.stringify(d)})`).then((h) => {
     if (n !== tipSeq || !unlocked || win.isDestroyed()) return;
-    win.contentView.addChildView(tip); // en üste
-    tip.setBounds({ x: Math.max(4, Math.min(Math.round(Number(x) || 0), cw - w - 4)), y: 42, width: w, height: Math.min(260, Math.ceil(h)) });
+    if (!was) win.contentView.addChildView(tip); // en üste
+    // Açıkken başka sekmeye geçilince oraya kayar. Süresiz konum verilirse yarım kalan kayma onu sonradan eski yerine götürür
+    tip.setBounds({ x: Math.max(4, Math.min(Math.round(Number(x) || 0), cw - w - 4)), y: 42, width: w, height: Math.min(260, Math.ceil(h)) }, { animate: { duration: was && !systemPreferences.getAnimationSettings().prefersReducedMotion ? 140 : 1, easing: 'ease-out' } });
     tip.setVisible(true);
   }).catch(() => {});
 }
@@ -658,11 +661,13 @@ function wake(t) {
   if (!t.asleep) return;
   t.asleep = false;
   t.seen = Date.now();
+  t.view.setBackgroundColor(DARK);
   if (t.lazy) t.view.webContents.loadURL(t.lazy).catch(() => {}); else t.view.webContents.reload();
 }
 
 // ---------- sekmeler ----------
 let addingTab = false;
+const whiten = (t) => { if (tabs.includes(t)) t.view.setBackgroundColor('#ffffff'); }; // zemin rengi vermeyen sayfalar okunaklı kalsın
 const webrtc = (wc) => wc.setWebRTCIPHandlingPolicy(settings.noWebrtc ? 'disable_non_proxied_udp' : 'default');
 function linkCss(t) {
   const wc = t.view.webContents;
@@ -686,6 +691,7 @@ function createTab(url, opts = {}) {
   const t = { id: nextTab++, view, internal: !!opts.page, title: '', favicon: '', loading: false, fs: false, pinned: !!opts.pinned, blocked: new Map(), seen: Date.now() };
   if (opts.lazy) Object.assign(t, { asleep: true, lazy: url, host: hostOf(url), title: opts.lazy.title, favicon: opts.lazy.icon });
   tabs.push(t);
+  if (!opts.adopt) view.setBackgroundColor(DARK); // sayfa gelene kadar beyaz parlamasın; ilk çizimde whiten() beyaza çevirir
   win.contentView.addChildView(view);
 
   const wc = view.webContents;
@@ -765,7 +771,7 @@ function createTab(url, opts = {}) {
   wc.on('media-started-playing', () => { if (t.vol) syncVol(); }); // uykudan dönen sekmenin sesi yeniden bağlanır
   wc.on('did-start-loading', () => { t.loading = true; t.asleep = false; pushState(); });
   wc.on('did-stop-loading', () => { t.loading = false; pushState(); });
-  wc.on('dom-ready', () => { findFeeds(t); t.css = null; linkCss(t); });
+  wc.on('dom-ready', () => { setTimeout(whiten, 600, t); findFeeds(t); t.css = null; linkCss(t); });
   wc.on('did-navigate', (_e, u) => {
     t.internal = u.startsWith('file:');
     // Yenilemede Chromium simgeyi yeniden bildirmez: yalnızca site değişince silinir
@@ -1232,11 +1238,13 @@ function armQuit() {
 // Şifre doğrulandı: arşiv klasöre açılır, Chromium o klasörü ancak ondan sonra kullanmaya başlar.
 // Dönen: 'live' (oturum zaten açıktı), 'ok', 'left' (klasör geçen seferden şifresiz kalmış), 'none' (hiç veri yok), 'other', 'bad' (arşiv okunamadı)
 async function openSites(key) {
-  if (opened) return 'live';
+  const fade = () => win.webContents.send('vault:opening'); // kilit ekranı, geri kalan işler sürerken solar
+  if (opened) { fade(); return 'live'; }
   const root = app.getPath('userData');
   await tidied;
   const how = await sites.unpack(root, key);
   if (win.isDestroyed()) throw new Error('kapandı');
+  fade();
   // Yeni yazılan dosyalar diske tam geçene kadar arşiv durur: elektrik kesilirse ona dönülür
   const spare = () => setTimeout(() => sites.drop(sites.fileOf(root)).catch(spare), 60000);
   if (how === 'ok') spare();
@@ -2041,6 +2049,7 @@ app.whenReady().then(() => {
     const t = tabs.find((x) => x.view.webContents === e.sender);
     if (t && split && split.includes(t.id) && t.id !== activeId) { activeId = t.id; pushState(); }
   });
+  ipcMain.on('painted', (e) => whiten(byWc(e.sender)));
   ipcMain.on('typed', (e) => { const t = byWc(e.sender); if (t) t.typed = true; }); // yazılan metin uykuda kaybolmasın
   // Ana sayfadaki kamera/mikrofon yayını başladı ya da bitti
   ipcMain.on('cap', (e, c) => { const t = byWc(e.sender); if (!t || !unlocked) return; t.cap = c?.audio || c?.video ? { audio: !!c.audio, video: !!c.video } : null; pushState(); });

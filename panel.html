@@ -6,7 +6,7 @@
 <title>Aegis</title>
 <link rel="stylesheet" href="feed.css">
 <style>
-  :root { --page:#17161a; --side:#1b1a1d; --card:#232227; --raise:#2c2b30; --hover:#3b3940; --line:#44424a; --text:#f3f1f4; --muted:#b1adb7; --accent:#ffe01b; color-scheme:dark; }
+  :root { --page:#17161a; --side:#1b1a1d; --card:#232227; --raise:#2c2b30; --hover:#3b3940; --line:#44424a; --text:#f3f1f4; --muted:#b1adb7; --accent:#ffe01b; --out:cubic-bezier(.2,.8,.2,1); color-scheme:dark; }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
   body { margin:0; display:flex; height:100vh; background:var(--page); color:var(--text); font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
@@ -14,12 +14,15 @@
   :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.3; stroke-linecap:round; stroke-linejoin:round; }
 
-  nav { width:236px; flex:none; padding:26px 12px; background:var(--side); display:flex; flex-direction:column; gap:2px; overflow:auto; }
+  nav { position:relative; width:236px; flex:none; padding:26px 12px; background:var(--side); display:flex; flex-direction:column; gap:2px; overflow:auto; }
   nav div { display:flex; align-items:center; gap:12px; margin:0 0 20px 10px; font:600 18px/1 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; }
   nav img { width:32px; height:32px; }
-  nav button { display:flex; align-items:center; gap:14px; padding:9px 12px; border-radius:10px; color:var(--muted); }
+  nav button { position:relative; display:flex; align-items:center; gap:14px; padding:9px 12px; border-radius:10px; color:var(--muted); transition:background-color .12s, color .12s; }
+  nav button svg { transition:color .2s; }
   nav button:hover { background:var(--raise); color:var(--text); }
-  nav button[aria-current] { background:var(--hover); color:var(--text); }
+  /* seçili satırın zemini tek parçadır, bir satırdan ötekine kayar */
+  nav button[aria-current] { background:none; color:var(--text); anchor-name:--here; }
+  nav::before { content:""; position:absolute; position-anchor:--here; inset:anchor(top) anchor(right) anchor(bottom) anchor(left); border-radius:10px; background:var(--hover); transition:inset .24s var(--out); }
   nav button[aria-current] svg { color:var(--accent); }
   nav hr { width:calc(100% - 24px); margin:10px 12px; border:0; border-top:1px solid var(--line); }
 
@@ -40,19 +43,20 @@
   input:focus, textarea:focus, select:focus { border-color:var(--accent); }
   #q { width:240px; border-radius:19px; }
   textarea { display:block; width:100%; min-height:130px; resize:vertical; font:13px/1.5 Consolas,monospace; }
-  .b { padding:8px 16px; border-radius:19px; background:var(--raise); flex:none; }
+  .b { padding:8px 16px; border-radius:19px; background:var(--raise); flex:none; transition:background-color .12s, transform .12s var(--out); }
+  .b:active:not(:disabled) { transform:scale(.96); }
   .b:hover { background:var(--hover); }
   .b.y { background:var(--accent); color:#1b1a1d; font-weight:600; }
   .b.y:hover { background:#fff07a; }
   .b.sure { background:#a5362c; color:#fff; }
   .b:disabled { opacity:.5; cursor:default; }
-  .x { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; color:var(--muted); flex:none; }
+  .x { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; color:var(--muted); flex:none; transition:background-color .12s, color .12s; }
   .x:hover { background:var(--hover); color:var(--text); }
   .x svg { width:15px; height:15px; }
 
   /* ayar satırları tek bir levhada durur */
   .sheet { background:var(--card); border-radius:14px; }
-  .set { display:flex; align-items:center; gap:18px; width:100%; padding:14px 18px; }
+  .set { display:flex; align-items:center; gap:18px; width:100%; padding:14px 18px; transition:background-color .12s; }
   .set + .set { border-top:1px solid #323036; }
   .set > div { flex:1; min-width:0; }
   button.set:hover, label.set:hover { background:var(--raise); }
@@ -65,12 +69,14 @@
   .set img, .set .l { width:36px; height:36px; border-radius:8px; flex:none; }
   .set .l { display:grid; place-items:center; background:var(--hover); font-weight:600; }
   /* Hakkında: açılır hikâye */
-  .tale { border-top:1px solid #323036; }
+  .tale { border-top:1px solid #323036; interpolate-size:allow-keywords; }
+  .tale::details-content { height:0; overflow:clip; transition:height .32s var(--out), content-visibility .32s allow-discrete; }
+  .tale[open]::details-content { height:auto; }
   .tale summary { cursor:pointer; }
   .tale summary:hover { background:var(--raise); }
   .tale:not([open]) summary { border-radius:0 0 14px 14px; }
   .tale[open] summary { border-radius:0; }
-  .tale summary svg { transition:transform .15s; }
+  .tale summary svg { transition:transform .32s var(--out); }
   .tale[open] summary svg { transform:rotate(90deg); }
   .tale > img { display:block; width:100%; height:190px; object-fit:cover; }
   .tale > div { padding:8px 18px 22px; }
@@ -121,7 +127,7 @@
 
   /* site görünümü seçimi: küçük pencere resimleri */
   .looks { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-  .looks label { position:relative; display:grid; justify-items:center; gap:10px; padding:16px 10px 13px; border-radius:14px; background:var(--card); cursor:pointer; }
+  .looks label { position:relative; display:grid; justify-items:center; gap:10px; padding:16px 10px 13px; border-radius:14px; background:var(--card); cursor:pointer; transition:background-color .12s, box-shadow .15s; }
   .looks label:hover { background:var(--raise); }
   .looks label:has(:checked) { box-shadow:inset 0 0 0 2px var(--accent); }
   .looks label:has(:focus-visible) { outline:2px solid var(--accent); outline-offset:3px; }
@@ -140,7 +146,7 @@
   .art canvas { position:absolute; left:0; top:0; image-rendering:pixelated; }
   .art ~ * { position:relative; }
   @keyframes bloom { from { opacity:0; } }
-  .go { display:flex; align-items:center; gap:16px; height:64px; margin:8vh 0 40px; padding:0 8px 0 18px; border-radius:32px; background:var(--card); border:1.5px solid transparent; }
+  .go { display:flex; align-items:center; gap:16px; height:64px; margin:8vh 0 40px; padding:0 8px 0 18px; border-radius:32px; background:var(--card); border:1.5px solid transparent; transition:background-color .15s, border-color .15s; }
   .go:hover { background:#28272c; }
   .go:focus-within { border-color:var(--accent); background:var(--side); }
   .go img { width:36px; height:36px; flex:none; transition:transform .45s cubic-bezier(.2,.8,.2,1); }
@@ -153,7 +159,7 @@
   .halves h2 { margin:0 0 12px; }
   .halves section > p { padding:4px 0; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:4px; margin:0 -8px; }
-  .tile { padding:12px 6px; border-radius:14px; font-size:13px; min-width:0; text-align:center; }
+  .tile { padding:12px 6px; border-radius:14px; font-size:13px; min-width:0; text-align:center; transition:background-color .12s; }
   .tile i { display:grid; place-items:center; width:52px; height:52px; margin:0 auto 9px; border-radius:16px; background:var(--raise); font:600 20px/1 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; }
   .tile i img { width:26px; height:26px; }
   .tile:hover { background:var(--card); }
@@ -211,6 +217,18 @@
   const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k) => k != null)); return e; };
   const btn = (text, fn, cls = 'b') => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
   const closeBtn = (title, fn) => { const b = el('button', 'x'); b.innerHTML = X; b.title = title; b.setAttribute('aria-label', title); b.onclick = fn; return b; };
+  const calm = matchMedia('(prefers-reduced-motion:reduce)');
+  // Dönen: sonuna kadar oynadı mı
+  const move = (n, frames, duration) => calm.matches || n.animate(frames, { duration, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.then(() => true, () => false);
+  // Yüksekliği açılarak gelir ya da kapanarak gider
+  async function fold(n, open) {
+    if (open) n.hidden = false;
+    const none = { height: 0, opacity: 0, paddingBlock: 0, marginBlock: 0 }, full = { height: n.offsetHeight + 'px', opacity: 1 };
+    n.style.overflow = 'clip';
+    const done = await move(n, open ? [none, full] : [full, none], 220);
+    n.style.overflow = '';
+    if (done && !open) n.hidden = true;
+  }
   // Geri alınamayan işler ikinci tıklamada yapılır
   const sure = (b, fn) => { const text = b.textContent; let t = null; b.onclick = () => { if (t) { clearTimeout(t); t = null; b.classList.remove('sure'); b.textContent = text; return fn(); } b.textContent = tr('Emin misin?'); b.classList.add('sure'); t = setTimeout(() => { t = null; b.textContent = text; b.classList.remove('sure'); }, 4000); }; return b; };
   const size = (n) => n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.ceil(n / 1e3) + ' KB';
@@ -640,7 +658,7 @@
       title.title = x.url;
       out.push(el('div', 'row', p === 'history' ? el('time', '', d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })) : siteIcon(x),
         el('div', 'grow', title, el('div', 's', p === 'history' ? host(x.url) : x.folder ? tr('{0} klasöründe, {1}', x.folder, x.url) : x.url)),
-        closeBtn(p === 'history' ? tr('Geçmişten sil') : tr('Yer imini kaldır'), async () => { await data.call(p === 'history' ? 'unhistory' : 'unbookmark', x.t); load(); })));
+        closeBtn(p === 'history' ? tr('Geçmişten sil') : tr('Yer imini kaldır'), async (e) => { await Promise.all([fold(e.currentTarget.closest('.row')), data.call(p === 'history' ? 'unhistory' : 'unbookmark', x.t)]); load(); })));
     }
     return out;
   }
@@ -727,7 +745,7 @@
     $('q').hidden = p !== 'history' && p !== 'bookmarks';
     $('clear').hidden = p !== 'history' && p !== 'downloads';
     $('clear').textContent = p === 'history' ? tr('Geçmişi temizle') : tr('Listeyi temizle');
-    if (p === 'history') $('clear').onclick = async () => { if ($('tool').hidden) await cleaner(); $('tool').hidden = !$('tool').hidden; };
+    if (p === 'history') $('clear').onclick = async () => { const open = $('tool').hidden; if (open) await cleaner(); fold($('tool'), open); };
     else $('clear').onclick = async () => { await data.call('dlClear'); load(); };
     if (VIEWS[p]) { const v = await VIEWS[p](); if (page() === p) $('list').replaceChildren(...v); return; }
     const list = (await data.call(p)) || [];
@@ -745,7 +763,7 @@
     b.onclick = () => { location.hash = p; };
     document.querySelector('nav').append(b);
   }
-  window.addEventListener('hashchange', () => { $('q').value = ''; $('tool').hidden = true; $('list').replaceChildren(); load(); });
+  window.addEventListener('hashchange', () => { $('q').value = ''; for (const a of $('tool').getAnimations()) a.cancel(); $('tool').hidden = true; $('list').replaceChildren(); load().then(() => move(document.querySelector('main'), [{ opacity: 0 }, { opacity: 1 }], 160)); });
   // Formlar (şifre, filtre) odak değişince silinmesin diye yalnızca liste sayfaları tazelenir
   window.addEventListener('focus', () => { if (['history', 'bookmarks', 'downloads', 'extensions', 'start'].includes(page()) && !document.querySelector('.go input')?.value) load(); });
   $('q').addEventListener('input', paint);
