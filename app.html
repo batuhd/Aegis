@@ -105,6 +105,8 @@
   #pill:focus-within { border-color:var(--accent); background:var(--page); }
   #site[hidden] + #url { padding-left:11px; }
   #url { flex:1; min-width:0; border:0; outline:0; background:none; color:var(--text); font:inherit; font-size:14px; user-select:text; }
+  /* site adı parlak, adresin geri kalanı soluk (paintUrl) */
+  #url.dim:not(:focus) { color:transparent; background:linear-gradient(90deg, var(--muted) var(--a), var(--text) var(--a) var(--b), var(--muted) var(--b)) content-box; -webkit-background-clip:text; background-clip:text; }
   #url::placeholder { color:var(--muted); }
   #site { width:28px; height:28px; }
   /* kamera ya da mikrofon açıkken simge uzar ve ne kullanıldığını yazar */
@@ -234,7 +236,7 @@
 </head>
 <body>
   <div id="chrome">
-    <button id="logo" title="Menü" aria-label="Menü" aria-expanded="false"><img src="assets/logo-64.png" alt=""></button>
+    <button id="logo" title="Menü" aria-label="Menü" aria-expanded="false"><img class="mark" src="assets/logo-64.png" alt=""></button>
     <div id="tabs"></div>
     <div id="bar">
       <button class="ic" id="back" title="Geri (Alt+←)" aria-label="Geri"></button>
@@ -285,7 +287,7 @@
     back: svg('<path d="M13 8H3M7.5 3.5L3 8l4.5 4.5"/>'),
     fwd: svg('<path d="M3 8h10M8.5 3.5L13 8l-4.5 4.5"/>'),
     reload: svg('<path d="M13 8a5 5 0 1 1-1.5-3.5"/><path d="M13 2.3v3h-3"/>'),
-    lock: svg('<rect x="3" y="7" width="10" height="7" rx="1.8"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/>'),
+    lock: svg('<circle cx="5.3" cy="10.7" r="3"/><path d="M7.500 8.500l5.700-5.700M10.100 5.900l2 2M12.100 3.900l1.600 1.600"/>'),
     ext: svg('<path d="M8 1.8l5 1.9v4c0 3.1-2.1 5.3-5 6.4-2.9-1.1-5-3.3-5-6.4v-4z"/>'),
     star: svg('<path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/>'),
     fprev: svg('<path d="M4 10l4-4 4 4"/>'),
@@ -373,7 +375,17 @@
     if ($('url').value === shortUrl(curUrl)) $('url').value = curUrl;
     $('url').select();
   });
-  $('url').addEventListener('blur', () => { if ($('url').value === curUrl) $('url').value = shortUrl(curUrl); });
+  $('url').addEventListener('blur', () => { if ($('url').value === curUrl) $('url').value = shortUrl(curUrl); paintUrl(); });
+  // Site adının adreste nerede başlayıp bittiği. Yazılmış ama gidilmemiş metin boyanmaz
+  const pen = document.createElement('canvas').getContext('2d');
+  function paintUrl() {
+    const u = $('url'), m = /^https?:/i.test(curUrl) && u.value === shortUrl(curUrl) && /^((?:https?:\/\/)?(?:[^/?#]*@)?)(\[[^\]]*\]|[^/?#:]+)/i.exec(u.value);
+    u.classList.toggle('dim', !!m);
+    if (!m) return;
+    pen.font = getComputedStyle(u).font;
+    u.style.setProperty('--a', pen.measureText(m[1]).width + 'px');
+    u.style.setProperty('--b', pen.measureText(m[0]).width + 'px');
+  }
   // İlk tıklama tüm adresi seçer; imleç koyma işlemi seçimi bozmasın
   $('url').addEventListener('mousedown', (e) => {
     if (e.button || (document.activeElement === $('url') && performance.now() - focusAt > 300)) return;
@@ -654,7 +666,7 @@
   $('ext').onclick = async () => { adb = (await vault.adblockGet()) || adb; adMenu(); };
 
   // ---- Site bilgileri: bağlantı, ses, izinler, çerezler ----
-  const LOCK = ICONS.lock, UNLOCK = svg('<rect x="3" y="7" width="10" height="7" rx="1.8"/><path d="M5 7V5a3 3 0 0 1 5.800-1"/>');
+  const LOCK = svg('<rect x="3" y="7" width="10" height="7" rx="1.8"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/>'), UNLOCK = svg('<rect x="3" y="7" width="10" height="7" rx="1.8"/><path d="M5 7V5a3 3 0 0 1 5.800-1"/>');
   const CAM = svg('<rect x="1.800" y="4.500" width="8.400" height="7" rx="1.600"/><path d="M10.200 7.300l4-2.300v6l-4-2.300"/>'), MIC = svg('<rect x="6" y="1.800" width="4" height="7.400" rx="2"/><path d="M3.500 7.500a4.500 4.500 0 0 0 9 0M8 12v2.200"/>');
   const COOKIE = svg('<path d="M8 2.300a5.700 5.700 0 1 0 5.700 5.700 2.400 2.400 0 0 1-2.800-2.800A2.400 2.400 0 0 1 8 2.300z"/><path d="M6 7v.1M6.500 10.500v.1M9.500 9.500v.1"/>');
   const info = (icon, title, sub, cls = '') => { const d = el('div', 'it static ' + cls); d.innerHTML = icon; d.append(el('span', '', title, el('p', '', sub))); return d; };
@@ -905,7 +917,7 @@
       el.draggable = true;
       el.dataset.id = t.id;
       if (t.favicon && !t.loading) { const img = document.createElement('img'); img.src = t.favicon; el.append(img); }
-      else if (!t.url && !t.loading) { const img = document.createElement('img'); img.src = 'assets/logo-64.png'; el.append(img); } // Aegis'in kendi sayfaları
+      else if (!t.url && !t.loading) { const img = document.createElement('img'); img.className = 'mark'; img.src = mark(64); el.append(img); } // Aegis'in kendi sayfaları
       else { const i = document.createElement('i'); if (!t.loading) i.innerHTML = GLOBE; el.append(i); }
       const title = document.createElement('span');
       title.textContent = t.title || t.url || tr('Yeni sekme');
@@ -969,6 +981,7 @@
     // Yazılmakta olan metin korunur; sekme değiştiyse ya da odak sayfadaysa adres tazelenir
     const typing = document.activeElement === $('url') && document.hasFocus();
     if (switched || !typing) $('url').value = typing ? s.url : shortUrl(s.url);
+    paintUrl();
     emptySide = s.split ? s.split.indexOf(null) : -1;
     placeDivider(s.splitOn);
 

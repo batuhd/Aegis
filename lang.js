@@ -202,8 +202,10 @@ exports.en = {
   'Yeni sekmede açan gülleri Daniel Seghers 17. yüzyılda boyadı. Güllerin kendisi o hafta solmuştur. Resimleri hâlâ burada, her yeni sekmede bir daha açıyorlar.': 'Daniel Seghers painted the roses on the new tab page in the 17th century. The flowers themselves must have wilted within the week. Their picture is still here, and in every new tab they bloom once more.',
   'Aegis istersen bütün geçmişini siler. Hatırladıklarına karışmaz.': 'Aegis will erase your whole history if you want it to. What you remember, it leaves alone.',
   'Kaynak: Rodoslu Apollonios, Argonautika, 2. kitap': 'Source: Apollonius of Rhodes, Argonautica, book 2',
-  // yeni sekme arkaplanı
-  'Yeni sekme arkaplanı': 'New tab background', 'Canlı çiçekler yalnızca yeni sekme sayfası açıkken işlemci kullanır.': 'Live flowers use the processor only while the new tab page is open.', 'Canlı': 'Live', 'Hareketsiz': 'Still',
+  // çiçekli arkaplan ve simge
+  'Aegis simgesi': 'Aegis icon', 'Araç çubuğunda, kilit ekranında ve Aegis kısayollarında görünür. Çiçekler yeni sekmedeki tablodan.': 'Shown on the toolbar, the lock screen and the Aegis shortcuts. The flowers come from the painting on the new tab page.',
+  'Aegis logosu': 'Aegis logo', 'Çelenk': 'Wreath', 'Kırmızı gül': 'Red rose', 'Beyaz gül': 'White rose', 'Sarı gül': 'Yellow rose', 'Pembe gül': 'Pink rose',
+  'Çiçekli arkaplan': 'Flower background', 'Yeni sekmede ve kilit ekranında görünür. Canlı çiçekler yalnızca ekrandayken işlemci kullanır.': 'Shown on the new tab page and the lock screen. Live flowers use the processor only while they are on screen.', 'Canlı': 'Live', 'Hareketsiz': 'Still',
   // izinler ve eklenti onayı
   '{0} {1} istiyor': '{0} wants to {1}', 'bildirim göstermek': 'show notifications', 'panonu okumak': 'read your clipboard', 'kameranı kullanmak': 'use your camera', 'mikrofonunu kullanmak': 'use your microphone', 'mikrofonunu ve kameranı kullanmak': 'use your microphone and camera',
   'Seçimin Aegis kapanana kadar hatırlanır.': 'Your choice is remembered until Aegis closes.', 'İzin ver': 'Allow', '{0} ek izin istiyor': '{0} wants more permissions', '{0} eklensin mi?': 'Add {0}?', 'Bu eklenti şunları yapabilecek:': 'This extension will be able to:', 'Özel bir izin istemiyor.': 'It asks for no special permissions.', 'Eklentiyi ekle': 'Add extension',

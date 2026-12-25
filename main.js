@@ -98,15 +98,17 @@ let ratio = 0.5;                  // sol panelin payı (0.2 – 0.8)
 const overlays = new Set();       // boş değilse web görünümleri gizli: menü / sürükleme / ayraç taşıma
 const LANGS = { tr: {}, en: require('./lang.js').en };
 const DEFAULTS = { lang: 'tr', adblock: true, adLevel: 'tracking', adOff: [], adFilters: '', startPage: false, bmBar: true, idleMin: 5, sleepMin: 15, sleepPinned: false, lazyTabs: true, fullUrl: false, urlComplete: true, volOn: false, volSites: {}, feeds: [], noCookies3p: false, noReferrer: true, lockClean: true, noJit: false, noWebgl: false, noWebgpu: false, smoothScroll: true, noWebrtc: false, gpc: false, lockQuitMin: 60, noHist: false, clearOnClose: false, cookieRules: {},
-  theme: 'system', startArt: 'live', underline: false, dlDir: '', dlAsk: false, dlDelete: false, tabSwitch: false, extNext: false, tabMru: false, tabPreview: true, tabGroup: true, askClose: false, cookieOn: false, ownPins: ['ad', 'vol', 'cookie'], pinnedExts: [], histDays: 0, histLast: 0, histAll: false };
+  theme: 'system', startArt: 'live', appIcon: 'logo', underline: false, dlDir: '', dlAsk: false, dlDelete: false, tabSwitch: false, extNext: false, tabMru: false, tabPreview: true, tabGroup: true, askClose: false, cookieOn: false, ownPins: ['ad', 'vol', 'cookie'], pinnedExts: [], histDays: 0, histLast: 0, histAll: false };
 let subOpen = false;              // yer imi/arama satırı görünüyor mu (app.html bildirir)
 let icons = {};                   // site -> simge; yalnızca geçmişteki siteler
 let after = null;                 // kilitliyken gereken ayarlar (ötekiler kilitlenince unutulur)
 let fresh = true;                 // bu açılışta kilit henüz hiç açılmadı
 let bookmarks = [], history = [], settings = { ...DEFAULTS };
 // Kilit açılmadan bilinmesi gereken, kişisel olmayan ayarlar: şifresiz prefs.json'da durur
-const PREFS = ['lang', 'adblock', 'adLevel', 'noJit', 'noWebgl', 'noWebgpu', 'smoothScroll'], STRICT = PREFS.slice(3);
-const prefsOf = (o) => Object.fromEntries(PREFS.filter((k) => typeof o[k] === typeof DEFAULTS[k]).map((k) => [k, o[k]]));
+const PREFS = ['lang', 'adblock', 'adLevel', 'startArt', 'appIcon', 'noJit', 'noWebgl', 'noWebgpu', 'smoothScroll'], STRICT = PREFS.slice(5);
+const MARKS = ['logo', 'wreath', 'red', 'white', 'yellow', 'pink']; // Aegis'in simgesi: assets/<ad>-64.png ve -256.png
+const prefsOf = (o) => Object.fromEntries(PREFS.filter((k) => typeof o[k] === typeof DEFAULTS[k] && (k !== 'appIcon' || MARKS.includes(o[k]))).map((k) => [k, o[k]]));
+let early = [];                   // açılışta prefs.json'da bulunan ayarlar
 let boot = {};                    // açılıştaki sıkı koruma ve kaydırma ayarları: değişiklik yeniden başlatınca geçerli olur
 // Arayüz metnini seçili dile çevirir (lang.js)
 const tr = (text, ...a) => (LANGS[settings.lang]?.[text] || text).replace(/\{(\d)\}/g, (_, i) => a[i]);
@@ -214,7 +216,9 @@ function savePrefs() {
   try { fs.writeFileSync(f + '.tmp', body); fs.renameSync(f + '.tmp', f); lastPrefs = body; } catch (e) { console.error('prefs kaydedilemedi:', e.message); }
 }
 // Uygulama açılırken: eski sürümden geçişte ayarlar henüz şifresiz settings.json'dadır
-settings = { ...DEFAULTS, ...prefsOf(fs.existsSync(dataFile('prefs')) ? loadJson('prefs', {}) : loadJson('settings', {})) };
+const plain = prefsOf(fs.existsSync(dataFile('prefs')) ? loadJson('prefs', {}) : loadJson('settings', {}));
+settings = { ...DEFAULTS, ...plain };
+early = Object.keys(plain);
 boot = Object.fromEntries(STRICT.map((k) => [k, settings[k] === true]));
 if (boot.noJit) app.commandLine.appendSwitch('js-flags', '--jitless');
 if (!boot.smoothScroll) app.commandLine.appendSwitch('disable-smooth-scrolling');
@@ -226,7 +230,11 @@ function loadData() {
   bookmarks = loadJson('bookmarks', []);
   history = loadJson('history', []);
   icons = loadJson('icons', {});
-  settings = { ...DEFAULTS, ...loadJson('settings', {}), ...prefsOf(settings) };
+  const kept = loadJson('settings', {});
+  settings = { ...DEFAULTS, ...kept, ...prefsOf(settings) };
+  // prefs.json'a bu sürümde eklenen ayar orada henüz yoksa şifreli dosyadaki geçerli
+  for (const k of PREFS) if (!early.includes(k) && k in kept) settings[k] = kept[k];
+  early = PREFS;
   savedSession = fresh && settings.noHist ? null : loadJson('session', null);
   nativeTheme.themeSource = settings.theme;
   savePrefs();
@@ -1460,6 +1468,7 @@ const CHECKS = {
   lockQuitMin: (v) => [0, 15, 30, 60, 180].includes(v),
   theme: (v) => ['system', 'light', 'dark'].includes(v),
   startArt: (v) => ['live', 'still', 'off'].includes(v),
+  appIcon: (v) => MARKS.includes(v),
   ownPins: (v) => Array.isArray(v) && v.length <= 3 && v.every((x) => ['ad', 'vol', 'cookie'].includes(x)),
   cookieRules: (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 500 && Object.entries(v).every(([h, x]) => h && siteOf('https://' + h) && hostOf('https://' + h) === h && ['allow', 'block', 'session'].includes(x)),
   adblock: (v) => typeof v === 'boolean',
@@ -1478,6 +1487,18 @@ function reloadUI() {
   win.webContents.reload();
   for (const t of tabs) if (t.internal) t.view.webContents.reload();
 }
+// Seçilen simge pencerede, Aegis'in açık sayfalarında ve Aegis'i açan kısayollarda da değişir
+const markPng = () => path.join(__dirname, 'assets', settings.appIcon + '-256.png');
+function applyMark() {
+  win.setIcon(markPng());
+  for (const wc of [win.webContents, ...tabs.filter((t) => t.internal).map((t) => t.view.webContents)]) wc.send('mark', settings.appIcon);
+  const roaming = app.getPath('appData'), exe = process.execPath, icon = settings.appIcon === 'logo' ? exe : path.join(__dirname, 'assets', settings.appIcon + '.ico');
+  for (const dir of [app.getPath('desktop'), path.join(roaming, 'Microsoft/Windows/Start Menu/Programs'), path.join(roaming, 'Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar')]) {
+    const f = path.join(dir, 'Aegis.lnk');
+    try { if (shell.readShortcutLink(f).target.toLowerCase() === exe.toLowerCase()) shell.writeShortcutLink(f, 'update', { target: exe, icon, iconIndex: 0 }); } catch { /* bu klasörde kısayol yok */ }
+  }
+}
+const artOf = () => settings.startArt === 'off' ? null : { live: settings.startArt === 'live', src: 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'assets', 'flowers.jpg')).toString('base64') };
 const needRestart = () => STRICT.some((k) => settings[k] !== boot[k]);
 async function setSetting({ k, v } = {}) {
   if (!Object.hasOwn(CHECKS, k) || !CHECKS[k](v)) return null;
@@ -1488,6 +1509,7 @@ async function setSetting({ k, v } = {}) {
   const failed = (k === 'adLevel' || k === 'adFilters') && (await initAdblock()) === false;
   if (k === 'idleMin') resetIdle();
   if (k === 'theme') nativeTheme.themeSource = v;
+  if (k === 'appIcon') applyMark();
   if (k === 'underline') tabs.forEach(linkCss);
   if (k === 'noWebrtc') for (const t of tabs) webrtc(t.view.webContents);
   if (k === 'tabPreview' && !v) for (const t of tabs) t.thumb = '';
@@ -1667,7 +1689,7 @@ async function wipeAll(keepVault) {
   for (const k of Object.keys(timers)) clearTimeout(timers[k]);
   await Promise.all(Object.values(writing));
   for (const d of downloads) if (d.state === 'progressing') d.item.cancel();
-  dek = null; after = null; mine = []; icons = {}; history = []; bookmarks = []; savedSession = null; settings = { ...DEFAULTS, lang: settings.lang }; // dil kişisel veri değil: ekran birden Türkçeye dönmesin
+  dek = null; after = null; mine = []; icons = {}; history = []; bookmarks = []; savedSession = null; settings = { ...DEFAULTS, lang: settings.lang, startArt: settings.startArt, appIcon: settings.appIcon }; // dil ve görünüş kişisel veri değil: ekran birden değişmesin
   downloads.length = 0; closed = []; lastSession = ''; grants.clear(); decided.clear();
   favCache.clear(); blockedUntil = 0;
   const s = ses();
@@ -1744,7 +1766,7 @@ app.whenReady().then(() => {
   win = new BrowserWindow({
     width: 1280, height: 820,
     backgroundColor: '#17161a',
-    icon: path.join(__dirname, 'assets', 'logo-256.png'),
+    icon: markPng(),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#1b1a1d', symbolColor: '#f3f1f4', height: 41 },
     webPreferences: {
@@ -1774,6 +1796,7 @@ app.whenReady().then(() => {
   win.loadFile(path.join(__dirname, 'lock.html'));
   fromApp(process.argv);
 
+  ipcMain.handle('vault:art', (e) => fromUI(e) ? artOf() : null);
   ipcMain.handle('vault:status', (e) => fromUI(e) ? { hasPassword: !!readVault() } : null);
 
   ipcMain.handle('vault:setup', (e, pw) => {
@@ -1912,7 +1935,7 @@ app.whenReady().then(() => {
   ipcMain.on('activity', () => { if (unlocked) resetIdle(); });
 
   // Yalnızca yerel sayfaların preload'u ister
-  ipcMain.on('lang', (e) => { e.returnValue = { lang: settings.lang, text: LANGS[settings.lang] || {} }; });
+  ipcMain.on('lang', (e) => { e.returnValue = { lang: settings.lang, text: LANGS[settings.lang] || {}, icon: settings.appIcon }; });
 
   // panel.html (geçmiş / yer imleri / indirilenler)
   ipcMain.handle('data', (e, op, a) => {
@@ -1929,7 +1952,7 @@ app.whenReady().then(() => {
       case 'dataSize': return dataSize();
       case 'start': return startData();
       case 'startIcons': return startIcons();
-      case 'startArt': return settings.startArt === 'off' ? null : { live: settings.startArt === 'live', src: 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'assets', 'flowers.jpg')).toString('base64') };
+      case 'startArt': return artOf();
       case 'go': if (typeof a === 'string' && a.trim()) e.sender.loadURL(toUrl(a)); return true;
       case 'set': return setSetting(a);
       case 'password': return setPassword('main', a);

@@ -121,12 +121,13 @@
 
   /* site görünümü seçimi: küçük pencere resimleri */
   .looks { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-  .looks label { display:grid; justify-items:center; gap:10px; padding:16px 10px 13px; border-radius:14px; background:var(--card); cursor:pointer; }
+  .looks label { position:relative; display:grid; justify-items:center; gap:10px; padding:16px 10px 13px; border-radius:14px; background:var(--card); cursor:pointer; }
   .looks label:hover { background:var(--raise); }
   .looks label:has(:checked) { box-shadow:inset 0 0 0 2px var(--accent); }
   .looks label:has(:focus-visible) { outline:2px solid var(--accent); outline-offset:3px; }
   .looks input { position:absolute; opacity:0; pointer-events:none; }
   .looks i { width:92px; height:60px; border-radius:8px; border:1px solid var(--line); background:linear-gradient(var(--b) 13px, transparent 0), linear-gradient(var(--l),var(--l)) 10px 26px/46px 4px no-repeat, linear-gradient(var(--l),var(--l)) 10px 36px/62px 4px no-repeat, linear-gradient(var(--l),var(--l)) 10px 46px/34px 4px no-repeat, var(--p); }
+  .looks img { width:64px; height:64px; }
   .looks .light { --b:#d9d7de; --l:#8f8c96; --p:#fff; } .looks .dark { --b:#3b3940; --l:#8f8c96; --p:#1b1a1d; }
   .looks .system { --b:#8a8791; --l:#8f8c96; --p:linear-gradient(110deg,#fff 50%,#1b1a1d 0); }
 
@@ -175,13 +176,14 @@
 </style>
 </head>
 <body>
-<nav><div><img src="assets/logo-64.png" alt=""><span>Aegis</span></div></nav>
+<nav><div><img class="mark" src="assets/logo-64.png" alt=""><span>Aegis</span></div></nav>
 <main>
   <header><h1 id="h"></h1><input id="q" placeholder="Ara" aria-label="Ara"><button class="b" id="clear"></button></header>
   <div id="tool" hidden></div>
   <div id="list"></div>
 </main>
 <script src="feed.js"></script>
+<script src="art.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const svg = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`;
@@ -235,6 +237,8 @@
     draw(st);
     return [bar, draw];
   }
+  // Resimli seçenekler: pic(değer) önizlemeyi verir
+  const looks = (name, options, current, pic, pick) => el('div', 'looks', ...options.map(([v, t]) => { const i = el('input'); i.type = 'radio'; i.name = name; i.checked = v === current; i.onchange = () => pick(v); return el('label', '', i, pic(v), t); }));
   function radios(name, options, current, pick) {
     return el('div', 'sheet', ...options.map(([v, title, sub]) => {
       const i = el('input'); i.type = 'radio'; i.name = name; i.checked = v === current; i.onchange = () => pick(v);
@@ -271,7 +275,10 @@
         ...section(tr('Yeni sekmede açılan sayfa')),
         radios('start', [[false, 'Google'], [true, tr('Aegis sayfası'), tr('Yer imlerin ve son girdiğin siteler.')]], !!st.startPage, (v) => save('startPage', v)),
         ...section(tr('Site görünümü'), tr('Destekleyen siteler renklerini buna göre seçer.')),
-        el('div', 'looks', ...[['system', tr('Sistem')], ['light', tr('Açık')], ['dark', tr('Koyu')]].map(([v, t]) => { const i = el('input'); i.type = 'radio'; i.name = 'theme'; i.checked = st.theme === v; i.onchange = () => save('theme', v); return el('label', '', i, el('i', v), t); })),
+        looks('theme', [['system', tr('Sistem')], ['light', tr('Açık')], ['dark', tr('Koyu')]], st.theme, (v) => el('i', v), (v) => save('theme', v)),
+        ...section(tr('Aegis simgesi'), tr('Araç çubuğunda, kilit ekranında ve Aegis kısayollarında görünür. Çiçekler yeni sekmedeki tablodan.')),
+        looks('icon', [['logo', tr('Aegis logosu')], ['wreath', tr('Çelenk')], ['red', tr('Kırmızı gül')], ['white', tr('Beyaz gül')], ['yellow', tr('Sarı gül')], ['pink', tr('Pembe gül')]], st.appIcon,
+          (v) => { const pic = el('img'); pic.src = 'assets/' + v + '-64.png'; pic.alt = ''; return pic; }, (v) => save('appIcon', v)),
         ...section(tr('Görünüm')),
         el('div', 'sheet',
           toggle(st, 'bmBar', tr('Yer imi çubuğunu göster'), tr('Adres çubuğunun altında durur. Yer imi yoksa yer kaplamaz.')),
@@ -319,7 +326,7 @@
         toggle(st, 'lazyTabs', tr('Sekmeleri tıklayınca yükle'), tr('Aegis açılınca yalnızca son baktığın sekme yüklenir.')),
         el('div', 'set', text(tr('Kullanılmayan sekmeleri uyut'), tr('Belleği boşaltır. Sekme tıklanınca yeniden yüklenir. Ses çalan ve içine yazı yazdığın sekmeler uyutulmaz.')), nap),
         toggle(st, 'sleepPinned', tr('Sabitlenen sekmelere de uygula'), tr('Kapalıyken sabitlenen sekmeler hemen yüklenir ve uyumaz.')),
-        el('div', 'set', text(tr('Yeni sekme arkaplanı'), tr('Canlı çiçekler yalnızca yeni sekme sayfası açıkken işlemci kullanır.')), select(tr('Yeni sekme arkaplanı'), [['live', tr('Canlı')], ['still', tr('Hareketsiz')], ['off', tr('Kapalı')]], st.startArt, (v) => save('startArt', v))))];
+        el('div', 'set', text(tr('Çiçekli arkaplan'), tr('Yeni sekmede ve kilit ekranında görünür. Canlı çiçekler yalnızca ekrandayken işlemci kullanır.')), select(tr('Çiçekli arkaplan'), [['live', tr('Canlı')], ['still', tr('Hareketsiz')], ['off', tr('Kapalı')]], st.startArt, (v) => save('startArt', v))))];
     },
 
     async security() {
@@ -389,8 +396,8 @@
     async about() {
       const v = await data.call('about');
       const link = (name, sub, url) => { const b = btn('', () => data.call('link', url), 'set'); b.append(text(name, sub)); b.insertAdjacentHTML('beforeend', svg('<path d="M9.5 2.5h4v4M13.5 2.5L8 8M6.5 3.5h-3v9h9v-3"/>')); return b; };
-      const logo = el('img');
-      logo.src = 'assets/logo-256.png'; logo.alt = '';
+      const logo = el('img', 'mark');
+      logo.src = mark(256); logo.alt = '';
       // docs/HIKAYE.md ile aynı metin
       const row = el('summary', 'set', text(tr('Aegis ve Sinope\'nin hikâyesi'), tr('Kalkan, yemin ve aşk.'))), roses = el('img');
       row.insertAdjacentHTML('beforeend', svg('<path d="M6 3.500L10.500 8 6 12.500"/>'));
@@ -590,8 +597,8 @@
     // Başlangıç sayfası: arama, yer imleri, son girilen siteler (site başına en son bakılan sayfa)
     async start() {
       const d = await data.call('start');
-      const canvas = el('canvas'), art = el('div', 'art', canvas), logo = el('img'), q = el('input'), go = el('button'), form = el('form', 'go', logo, q, go);
-      logo.src = 'assets/logo-256.png'; logo.alt = '';
+      const canvas = el('canvas'), art = el('div', 'art', canvas), logo = el('img', 'mark'), q = el('input'), go = el('button'), form = el('form', 'go', logo, q, go);
+      logo.src = mark(256); logo.alt = '';
       q.placeholder = tr('Ara veya adres gir'); q.setAttribute('aria-label', q.placeholder); q.spellcheck = false; q.autocomplete = 'off';
       go.innerHTML = svg('<path d="M3 8h10M8.500 3.500L13 8l-4.500 4.500"/>'); go.title = tr('Git'); go.setAttribute('aria-label', tr('Git'));
       form.onsubmit = (e) => { e.preventDefault(); data.call('go', q.value); };
@@ -604,68 +611,10 @@
       const left = el('section', '', el('h2', '', tr('Yer imleri')));
       if (d.bookmarks.length) left.append(el('div', 'tiles', ...d.bookmarks.slice(0, 12).map(tile))); else left.append(el('p', '', tr('Yer imi yok. Bir sayfadayken adres çubuğundaki yıldıza bas.')));
       if (d.bookmarks.length > 12) left.append(btn(tr('Tüm yer imleri'), () => { location.hash = 'bookmarks'; }));
-      data.call('startArt').then((a) => { if (a) dither(canvas, a.src, a.live); });
+      data.call('startArt').then((a) => { if (a) dither(canvas, a.src, a.live, '.go, .halves'); });
       return [art, form, el('div', 'halves', left, right)];
     },
   };
-
-  // ---- başlangıç sayfası arkaplanı ----
-  // Daniel Seghers'in gül çelengi (17. yy, telifsiz), 8x8 Bayer deseniyle karelere ayrılır ve nabız gibi atar
-  const CELL = 2;
-  const BAYER = (() => { let m = [[0]]; while (m.length < 8) { const n = m.length; m = Array.from({ length: n * 2 }, (_, y) => Array.from({ length: n * 2 }, (_, x) => m[y % n][x % n] * 4 + [[0, 2], [3, 1]][y < n ? 0 : 1][x < n ? 0 : 1])); } return m.flat().map((v) => (v + 0.5) / 64); })();
-  async function dither(canvas, src, live) {
-    const img = new Image();
-    img.src = src;
-    await img.decode();
-    const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)'), still = () => !live || calm.matches;
-    let W = 0, H = 0, tone, shade, rgb, out, last = 0, top;
-    const place = () => document.querySelector('.go')?.getBoundingClientRect().top;
-    function sample() {
-      top = place();
-      W = canvas.width = Math.ceil(innerWidth / CELL); H = canvas.height = Math.ceil(innerHeight / CELL);
-      Object.assign(canvas.style, { width: W * CELL + 'px', height: H * CELL + 'px' });
-      // Güllerin ortası (tablonun yarısı) yazıların altına gelir; üstteki dallar iki yandan çıkar
-      const k = Math.max(W / img.width, H / img.height) * 1.12, w = img.width * k, h = img.height * k;
-      g.imageSmoothingQuality = 'high';
-      const shot = (blur) => { g.clearRect(0, 0, W, H); g.filter = blur; g.drawImage(img, (W - w) / 2, H * 0.84 - h * 0.5, w, h); return g.getImageData(0, 0, W, H).data; };
-      const px = shot('none'), soft = shot('blur(9px)');
-      canvas.parentNode.style.right = innerWidth - document.querySelector('main').clientWidth - document.querySelector('main').offsetLeft + 'px'; // kaydırma çubuğu açıkta kalır
-      tone = new Float32Array(W * H); shade = new Uint8Array(W * H); rgb = new Uint8ClampedArray(W * H * 3); out = g.createImageData(W, H);
-      const boxes = [...document.querySelectorAll('.go, .halves')].map((e) => { const r = e.getBoundingClientRect(); return [r.left / CELL, r.top / CELL, r.right / CELL, r.bottom / CELL]; });
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const i = y * W + x, r = px[i * 4], gr = px[i * 4 + 1], b = px[i * 4 + 2], l = (0.299 * r + 0.587 * gr + 0.114 * b) / 255;
-        let away = 1;
-        for (const [x0, y0, x1, y1] of boxes) away = Math.min(away, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) / 45);
-        const around = (0.299 * soft[i * 4] + 0.587 * soft[i * 4 + 1] + 0.114 * soft[i * 4 + 2]) / 255;
-        tone[i] = Math.max(0, (l - 0.185) * 2.4 + (l - around) * 3); // çevresinden farkı yaprak kenarlarını ortaya çıkarır
-        shade[i] = 28 + 210 * away; // yazıların arkasında soluk kalır
-        const up = 1.12 * Math.pow(Math.max(40, r, gr, b) / 255, -0.35); // kare kendi tonunu taşır, koyular biraz açılır
-        rgb[i * 3] = r * up; rgb[i * 3 + 1] = gr * up; rgb[i * 3 + 2] = b * up;
-      }
-    }
-    function draw(t) {
-      const beat = still() ? 0.6 : 0.62 + 0.34 * Math.sin(t / 900);
-      for (let i = 0; i < tone.length; i++) {
-        const on = Math.min(1.25, tone[i]) * beat > BAYER[((i / W | 0) & 7) * 8 + (i % W & 7)];
-        out.data[i * 4] = rgb[i * 3]; out.data[i * 4 + 1] = rgb[i * 3 + 1]; out.data[i * 4 + 2] = rgb[i * 3 + 2]; out.data[i * 4 + 3] = on ? shade[i] : shade[i] * Math.min(0.3, tone[i] * 2); // sönük kare de çiçeğin koyu tonunu gösterir
-      }
-      g.putImageData(out, 0, 0);
-    }
-    const watch = new ResizeObserver(() => { if (canvas.isConnected) { sample(); draw(last); } });
-    watch.observe(document.body); watch.observe($('list'));
-    // Sekme görünmezken tarayıcı kare istemez; saniyede 12 kare yeter
-    const loop = (t) => {
-      if (!canvas.isConnected) return watch.disconnect();
-      if (tone && t - last > 80) {
-        const moved = place() !== top; // sayfa kaydırıldı
-        if (moved) sample();
-        if (moved || !still()) draw(t);
-        last = t;
-      }
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
-  }
 
   // ---- listeler: geçmiş, yer imleri, indirilenler ----
   function rows() {

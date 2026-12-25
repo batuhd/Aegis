@@ -41,8 +41,11 @@ function makeIco(pngPaths, icoPath) {
 
   console.log('2/5 Uygulama dosyaları kopyalanıyor…');
   fs.mkdirSync(app, { recursive: true });
-  for (const f of ['main.js', 'preload.js', 'lang.js', 'feed.js', 'feed.css', 'app.html', 'lock.html', 'panel.html', 'tip.html', 'package-lock.json']) fs.copyFileSync(path.join(root, f), path.join(app, f));
-  fs.cpSync(path.join(root, 'assets'), path.join(app, 'assets'), { recursive: true });
+  for (const f of ['main.js', 'preload.js', 'lang.js', 'art.js', 'feed.js', 'feed.css', 'app.html', 'lock.html', 'panel.html', 'tip.html', 'package-lock.json']) fs.copyFileSync(path.join(root, f), path.join(app, f));
+  const assets = path.join(app, 'assets');
+  fs.cpSync(path.join(root, 'assets'), assets, { recursive: true });
+  // Çiçek simgesi seçilince kısayollar bu .ico dosyalarını gösterir
+  for (const n of ['wreath', 'red', 'white', 'yellow', 'pink']) makeIco([path.join(assets, n + '-64.png'), path.join(assets, n + '-256.png')], path.join(assets, n + '.ico'));
   // Yalnızca çalışma zamanı bağımlılıkları: electron ve rcedit gibi geliştirme paketleri dahil edilmez
   const appPkg = { name: pkg.name, productName: pkg.productName, version: pkg.version, main: pkg.main, dependencies: pkg.dependencies, overrides: pkg.overrides };
   fs.writeFileSync(path.join(app, 'package.json'), JSON.stringify(appPkg, null, 2));

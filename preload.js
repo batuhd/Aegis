@@ -64,12 +64,17 @@ if (process.isMainFrame && /^https?:$/.test(location.protocol) && location.hostn
 
 // API sadece yerel sayfalara (lock.html / app.html / panel.html) açılır.
 if (location.protocol === 'file:') {
-  const { lang, text } = ipcRenderer.sendSync('lang');
+  let { lang, text, icon } = ipcRenderer.sendSync('lang');
   const tr = (t, ...a) => (Object.hasOwn(text, t) ? text[t] : t).replace(/\{(\d)\}/g, (_, i) => a[i]);
   contextBridge.exposeInMainWorld('tr', tr);
+  // Seçili Aegis simgesi: sayfalar yeni resme mark() ile sorar, duranlar (img.mark) burada değişir
+  contextBridge.exposeInMainWorld('mark', (size) => `assets/${icon}-${size}.png`);
+  const dress = () => { for (const i of document.querySelectorAll('img.mark')) i.src = i.getAttribute('src').replace(/\w+(?=-\d+\.png$)/, icon); };
+  ipcRenderer.on('mark', (_e, name) => { icon = name; dress(); });
   // HTML içinde yazılı duran metinler bir kez, sayfa kurulurken çevrilir
   window.addEventListener('DOMContentLoaded', () => {
     document.documentElement.lang = lang;
+    dress();
     for (const e of document.body.querySelectorAll('*')) {
       for (const k of ['title', 'placeholder', 'aria-label']) if (e.hasAttribute(k)) e.setAttribute(k, tr(e.getAttribute(k)));
       if (e.tagName !== 'SCRIPT') for (const n of e.childNodes) if (n.nodeType === 3 && n.data.trim()) n.data = n.data.replace(/\S[^]*\S|\S/, (m) => tr(m.replace(/\s+/g, ' ')));
@@ -88,6 +93,7 @@ if (location.protocol === 'file:') {
     const crx = (name, ...a) => ipcRenderer.invoke('crx-msg-remote', 'persist:vault', 'browserAction.' + name, ...a);
     contextBridge.exposeInMainWorld('vault', {
       status: () => ipcRenderer.invoke('vault:status'),
+      art: () => ipcRenderer.invoke('vault:art'),
       setup: (pw) => ipcRenderer.invoke('vault:setup', pw),
       unlock: (pw) => ipcRenderer.invoke('vault:unlock', pw),
       reset: (confirm) => ipcRenderer.invoke('vault:reset', confirm),
