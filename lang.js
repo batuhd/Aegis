@@ -7,6 +7,9 @@ exports.en = {
   ': giriş oturumları ve çerezler, geçmiş, yer imleri, kayıtlı sekmeler ve ayarlar. İndirilenler klasöründeki dosyalar silinmez.': ': sign-ins and cookies, history, bookmarks, saved tabs and settings. Files in your Downloads folder are kept.',
   'Onaylamak için SIFIRLA yaz': 'Type RESET to confirm', 'SIFIRLA': 'RESET', 'Her şeyi sil ve sıfırla': 'Delete everything and reset', 'Vazgeç': 'Cancel',
   'Şifre oluştur': 'Create a password', 'Kilitli': 'Locked', 'Şifreler uyuşmuyor': 'Passwords don\'t match', 'Yanlış şifre. {0} sn bekle.': 'Wrong password. Wait {0} s.', 'Hata': 'Error',
+  'Kilitleniyor…': 'Locking…', 'Açılıyor…': 'Opening…', 'Tamam': 'OK', 'Site verisi açılamadı': 'Could not open the site data', 'Diskte yer kalmadı. Yer açıp yeniden dene.': 'The disk is full. Free up some space and try again.',
+  'Site verisi okunamadı': 'Site data could not be read', 'Dosya bozulmuş. Sitelere yeniden giriş yapman gerekebilir.': 'The file is damaged. You may need to sign in to sites again.',
+  'Site verisi geçen sefer şifrelenemedi': 'Site data was not encrypted last time', 'Bilgisayar birden kapanmış olabilir. Aegis kilitlenince ya da kapanınca yeniden şifrelenecek.': 'The computer may have shut down suddenly. It will be encrypted when Aegis locks or closes.',
   'Siliniyor…': 'Deleting…', 'Tüm veriler silindi. Yeni bir şifre oluştur.': 'All data was deleted. Create a new password.', 'Sıfırlanamadı.': 'Couldn\'t reset.',
   // üst çubuk ve menüler
   'Menü': 'Menu', 'Menü ({0} dosya iniyor)': 'Menu ({0} downloading)', 'Menü (indirme tamamlandı)': 'Menu (download finished)',

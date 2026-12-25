@@ -41,7 +41,7 @@ function makeIco(pngPaths, icoPath) {
 
   console.log('2/5 Uygulama dosyaları kopyalanıyor…');
   fs.mkdirSync(app, { recursive: true });
-  for (const f of ['main.js', 'preload.js', 'lang.js', 'art.js', 'feed.js', 'feed.css', 'app.html', 'lock.html', 'panel.html', 'tip.html', 'package-lock.json']) fs.copyFileSync(path.join(root, f), path.join(app, f));
+  for (const f of ['main.js', 'sites.js', 'preload.js', 'lang.js', 'art.js', 'feed.js', 'feed.css', 'app.html', 'lock.html', 'panel.html', 'tip.html', 'package-lock.json']) fs.copyFileSync(path.join(root, f), path.join(app, f));
   const assets = path.join(app, 'assets');
   fs.cpSync(path.join(root, 'assets'), assets, { recursive: true });
   // Çiçek simgesi seçilince kısayollar bu .ico dosyalarını gösterir

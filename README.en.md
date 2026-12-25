@@ -19,6 +19,8 @@ Aegis is a Chromium-based web browser for Windows. It opens with a password. It 
 **Lock**
 
 - History, bookmarks, open tabs and settings are encrypted with AES-256-GCM before they are written to disk. Only your password unlocks the key.
+- Cookies and other site data sit in one encrypted file while Aegis is locked or closed. To do this, Aegis closes when it locks and comes back with the lock screen, which takes about a second. The cache isn't encrypted. It is deleted at every lock.
+- No extension runs while Aegis is locked.
 - It locks after five minutes without activity. You can change the time. It stays unlocked while the tab you are looking at is playing video or sound.
 - When it locks, it drops the key and your data from memory and clears any text you copied in Aegis from the clipboard.
 - After an hour locked, it closes. Your tabs come back the next time you open it.
@@ -75,7 +77,7 @@ If PowerShell says it can't run `npm.ps1`, type `npm.cmd` instead of `npm`.
 ## Good to know
 
 - **Nobody can recover your password.** If you forget it, the only way back in is to erase everything and start over.
-- **Not everything is encrypted.** Cookies, the cache and extensions sit unencrypted in Chromium's own folder. A few settings that Aegis needs before it is unlocked, such as the language and the ad blocking level, are not encrypted either.
+- **Not everything is encrypted.** While Aegis is unlocked, site data (cookies, sign-ins, the cache) sits unencrypted in Chromium's own folder. If you shut down Windows with Aegis open, or the computer loses power, it stays there until the next lock. Extension code and a few settings that Aegis needs before it is unlocked, such as the language and the ad blocking level, are never encrypted.
 - **It doesn't update itself.** To get security patches, you have to install the new version yourself.
 - **It doesn't make you invisible.** The sites you visit see your IP address. It does not replace a VPN or Tor.
 - **It has not had an independent security audit.**

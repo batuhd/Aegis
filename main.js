@@ -3,12 +3,14 @@ const { execFile } = require('child_process');
 const { getDomain } = require('tldts-experimental');
 const { ElectronBlocker, adsLists, adsAndTrackingLists, fullLists } = require('@ghostery/adblocker-electron');
 const { ElectronChromeExtensions } = require('electron-chrome-extensions');
-const { installChromeWebStore, uninstallExtension } = require('electron-chrome-web-store');
+const { installChromeWebStore, loadAllExtensions, uninstallExtension } = require('electron-chrome-web-store');
 const { pathToFileURL } = require('url');
 const { Worker } = require('worker_threads');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const sites = require('./sites.js');
+const { seal, open } = sites;
 
 // Reklam engelleyicinin sayfaya enjekte ettiği scriptlet'ler bazı sitelerde hata verir; bu uygulamayı etkilemez
 process.on('unhandledRejection', (e) => { if (!/Script failed to execute/.test(String(e))) console.error(e); });
@@ -83,11 +85,24 @@ function hookResponses() {
 // Tek pencere: aynı veri klasörünü iki süreç birden kullanmasın. İkinci açılış mevcut pencereyi öne getirir.
 if (!app.requestSingleInstanceLock()) app.exit(0);
 app.on('second-instance', (_e, argv) => {
-  if (!win || win.isDestroyed()) return;
   fromApp(argv);
+  if (!win || win.isDestroyed()) return;
   if (win.isMinimized()) win.restore();
   win.focus();
 });
+
+// Site verisi ancak Aegis'in süreçleri bitince şifrelenebilir: kilitlenince Aegis kilit ekranıyla yeniden başlar.
+// Kilit ekranında gerekenleri eski süreç tek kullanımlık anahtarla şifreleyip bırakır; anahtar yalnızca yeni sürecin ortam değişkenindedir.
+const handFile = path.join(app.getPath('userData'), 'restart.bin');
+// shortcut: tam bu yarım saniyede başka programdan bağlantı açılırsa o süreç öne geçer, kilit kapanış sayılır (oturum çerezleri gider); sık yaşanırsa anahtar requestSingleInstanceLock verisiyle taşınabilir
+let resumed = null;               // bu süreç kilitlenen Aegis'in devamı: { win, after, mine, downloads, waiting }
+let hand = null;                  // bu süreç kilitlendi ve yeniden başlıyor: yeni sürece bırakılacaklar
+if (app.hasSingleInstanceLock()) {
+  const k = process.env.AEGIS_RESUME;
+  delete process.env.AEGIS_RESUME;
+  if (k) try { resumed = JSON.parse(open(Buffer.from(k, 'hex'), fs.readFileSync(handFile), 'restart').toString()); } catch (e) { console.error('kilit bilgisi okunamadı:', e.message); }
+  try { fs.rmSync(handFile, { force: true }); } catch {}
+}
 
 let win, idleTimer;
 let unlocked = false, fails = 0, blockedUntil = 0;
@@ -98,11 +113,14 @@ let ratio = 0.5;                  // sol panelin payı (0.2 – 0.8)
 const overlays = new Set();       // boş değilse web görünümleri gizli: menü / sürükleme / ayraç taşıma
 const LANGS = { tr: {}, en: require('./lang.js').en };
 const DEFAULTS = { lang: 'tr', adblock: true, adLevel: 'tracking', adOff: [], adFilters: '', startPage: false, bmBar: true, idleMin: 5, sleepMin: 15, sleepPinned: false, lazyTabs: true, fullUrl: false, urlComplete: true, volOn: false, volSites: {}, feeds: [], noCookies3p: false, noReferrer: true, lockClean: true, noJit: false, noWebgl: false, noWebgpu: false, smoothScroll: true, noWebrtc: false, gpc: false, lockQuitMin: 60, noHist: false, clearOnClose: false, cookieRules: {},
-  theme: 'system', startArt: 'live', appIcon: 'logo', underline: false, dlDir: '', dlAsk: false, dlDelete: false, tabSwitch: false, extNext: false, tabMru: false, tabPreview: true, tabGroup: true, askClose: false, cookieOn: false, ownPins: ['ad', 'vol', 'cookie'], pinnedExts: [], histDays: 0, histLast: 0, histAll: false };
+  theme: 'system', startArt: 'live', appIcon: 'logo', sealed: false, underline: false, dlDir: '', dlAsk: false, dlDelete: false, tabSwitch: false, extNext: false, tabMru: false, tabPreview: true, tabGroup: true, askClose: false, cookieOn: false, ownPins: ['ad', 'vol', 'cookie'], pinnedExts: [], histDays: 0, histLast: 0, histAll: false };
 let subOpen = false;              // yer imi/arama satırı görünüyor mu (app.html bildirir)
 let icons = {};                   // site -> simge; yalnızca geçmişteki siteler
-let after = null;                 // kilitliyken gereken ayarlar (ötekiler kilitlenince unutulur)
-let fresh = true;                 // bu açılışta kilit henüz hiç açılmadı
+let after = resumed && { ...DEFAULTS, ...resumed.after }; // kilitliyken gereken ayarlar (ötekiler kilitlenince unutulur)
+let fresh = !resumed;             // bu açılışta kilit henüz hiç açılmadı
+let opened = false;               // site verisinin oturumu bu süreçte açıldı; ondan önce Partitions/vault'a dokunulmaz
+let packKey = null;               // kilitliyken bellekteki tek anahtar: yalnızca site arşivini şifreler
+let tidied = null, opening = null; // yarım kalanların silinmesi, süren kilit açma
 let bookmarks = [], history = [], settings = { ...DEFAULTS };
 // Kilit açılmadan bilinmesi gereken, kişisel olmayan ayarlar: şifresiz prefs.json'da durur
 const PREFS = ['lang', 'adblock', 'adLevel', 'startArt', 'appIcon', 'noJit', 'noWebgl', 'noWebgpu', 'smoothScroll'], STRICT = PREFS.slice(5);
@@ -112,8 +130,8 @@ let early = [];                   // açılışta prefs.json'da bulunan ayarlar
 let boot = {};                    // açılıştaki sıkı koruma ve kaydırma ayarları: değişiklik yeniden başlatınca geçerli olur
 // Arayüz metnini seçili dile çevirir (lang.js)
 const tr = (text, ...a) => (LANGS[settings.lang]?.[text] || text).replace(/\{(\d)\}/g, (_, i) => a[i]);
-const downloads = [];
-let nextDl = 1;
+const downloads = resumed?.downloads || [];
+let nextDl = 1 + Math.max(0, ...downloads.map((d) => d.id));
 let closed = [];                  // son kapatılan sekmeler { url, i }, yalnızca bellekte
 let exts = null, extLoad = null, unlockSeq = 0;
 
@@ -145,15 +163,6 @@ const saveVault = (v) => {
 const hash = (pw, salt) =>
   crypto.scryptSync(pw, salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
 
-// AES-256-GCM: iv (12) + doğrulama etiketi (16) + şifreli metin. 'name' dosyaların birbirinin yerine konmasını engeller.
-function seal(key, buf, name) {
-  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv).setAAD(Buffer.from(name)), ct = Buffer.concat([c.update(buf), c.final()]);
-  return Buffer.concat([iv, c.getAuthTag(), ct]);
-}
-function open(key, buf, name) {
-  const d = crypto.createDecipheriv('aes-256-gcm', key, buf.subarray(0, 12), { authTagLength: 16 }).setAAD(Buffer.from(name)).setAuthTag(buf.subarray(12, 28));
-  return Buffer.concat([d.update(buf.subarray(28)), d.final()]);
-}
 // Şifreden sarma anahtarı. Kayıttaki 'hash'ten farklı bir tuzla türetilir: dosyadaki hash anahtarı ele vermez.
 const wrapKey = (pw, salt) => crypto.scryptSync(pw, Buffer.concat([salt, Buffer.from('key')]), 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
 function newRecord(pw, key) {
@@ -589,7 +598,7 @@ function groupDo(op, id, a) {
 }
 
 // ---------- başka uygulamalardan gelen bağlantılar ----------
-let waiting = [];                 // kilitliyken gelenler, kilit açılınca açılır
+let waiting = resumed?.waiting || []; // kilitliyken gelenler, kilit açılınca açılır
 function fromApp(argv) {
   waiting.push(...argv.slice(1).filter(isWeb));
   if (unlocked && !fresh) openWaiting();
@@ -1151,17 +1160,61 @@ function resetIdle() {
   if (unlocked) idleTimer = setTimeout(() => (visible().some((t) => t.fs || t.view.webContents.isCurrentlyAudible()) ? resetIdle() : lock()), settings.idleMin * 60000);
 }
 
+const within = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(ok, ms))]);
+const downloading = () => downloads.some((d) => d.state === 'progressing' || d.state === 'paused');
+let locking = null;               // kilitlenmenin süren kısmı: bitmeden kilit açılmaz
 function lock() {
+  if (!unlocked) return;
   ses().cookies.flushStore().catch(() => {});
   saveAll();
   unlocked = false;
   clearTimeout(idleTimer);
   dropTabs();
   cleanUp();
-  forget();
-  armQuit();
   favCache.clear();
-  if (win && !win.isDestroyed()) win.loadFile(path.join(__dirname, 'lock.html'));
+  // Yeniden başlatmak süren indirmeyi keser: o zaman kilit ekranı bu süreçte açılır, indirme bitince yeniden başlanır
+  const stay = downloading();
+  win.loadFile(path.join(__dirname, 'lock.html'), stay ? {} : { search: 'closing' });
+  locking = (async () => {
+    // Yalnızca bellekte duranlar. Kilitlenmek kapanmak değildir: kilit açılınca geri konur.
+    const cookies = await within(sessionCookies().catch((e) => console.error('oturum çerezleri okunamadı:', e.message)), 3000) || [];
+    writeAtomic('resume', { cookies, decided: [...decided], closed }, true);
+    packKey = sites.newKey(dek);
+    forget();
+    armQuit();
+    if (stay) for (const x of ses().extensions.getAllExtensions()) ses().extensions.removeExtension(x.id); // süreç yaşıyor: eklentiler ayrıca durdurulur
+    else { await sealSites(); restart(); } // pencere, şifreleyecek süreç hazırlanırken ekranda kalır
+  })().catch((e) => console.error('kilitlenme yarım kaldı:', e.message));
+}
+// Aegis kilit ekranıyla, aynı yerde yeniden başlar
+function restart() {
+  if (win.isDestroyed()) return; // bu arada kapatıldı
+  hand = { win: { ...win.getNormalBounds(), max: win.isMaximized(), focus: win.isFocused() }, after: Object.fromEntries(['lockQuitMin', 'dlDelete', 'clearOnClose', 'noHist', 'cookieRules'].map((k) => [k, after[k]])), mine, downloads: downloads.map(({ item, ...d }) => d) };
+  app.quit();
+}
+// Kilitliyken indirme bitti: kilit ekranında şifre yazılmıyor, kilit açılmıyorsa yeniden başla
+let lastInput = 0;
+function settle() {
+  if (unlocked || !packKey || hand || downloading()) return;
+  if (opening || Date.now() - lastInput < 15000) setTimeout(settle, 5000); else restart();
+}
+// Bitiş tarihi olmayan çerezleri bütün özellikleriyle okur, verilirse geri koyar. Electron'un cookies arayüzü başka sitelere gömülü
+// sayfaların bölümlenmiş çerezlerini ayırt ettirmez: geri konunca düz çereze dönüşür, siteler arası izlemeye yararlardı.
+async function sessionCookies(put) {
+  const wc = new WebContentsView({ webPreferences: { session: ses() } }).webContents, ask = (m, p) => wc.debugger.sendCommand('Network.' + m, p);
+  try {
+    wc.debugger.attach('1.3');
+    if (put) await Promise.all(put.map((c) => ask('setCookie', c).catch(() => {})));
+    else return (await ask('getAllCookies')).cookies.filter((c) => c.session && !c.partitionKeyOpaque);
+  } finally { wc.close(); }
+}
+// Kilitlenirken bırakılanları geri koyar
+async function bringBack() {
+  const r = loadJson('resume', null);
+  if (!r) return;
+  await within(sessionCookies(r.cookies).catch((e) => console.error('oturum çerezleri geri konamadı:', e.message)), 3000);
+  for (const [k, ok] of r.decided) { decided.set(k, ok); grants.set(k, Promise.resolve(ok)); }
+  closed = r.closed;
 }
 
 // Uzun süre kilitli kalınca Aegis kapanır: bellekte iz kalmaz. Süren indirme ya da silinmesi sorulacak dosya varsa bekler.
@@ -1171,16 +1224,47 @@ function armQuit() {
   if (!after?.lockQuitMin) return;
   quitTimer = setTimeout(() => {
     if (unlocked) return;
-    if (downloads.some((d) => d.state === 'progressing' || d.state === 'paused') || (opt('dlDelete') && leftovers().length)) return armQuit();
+    if (downloading() || (opt('dlDelete') && leftovers().length)) return armQuit();
     app.quit();
   }, after.lockQuitMin * 60000);
 }
 
-function unlock() {
+// Şifre doğrulandı: arşiv klasöre açılır, Chromium o klasörü ancak ondan sonra kullanmaya başlar.
+// Dönen: 'live' (oturum zaten açıktı), 'ok', 'left' (klasör geçen seferden şifresiz kalmış), 'none' (hiç veri yok), 'other', 'bad' (arşiv okunamadı)
+async function openSites(key) {
+  if (opened) return 'live';
+  const root = app.getPath('userData');
+  await tidied;
+  const how = await sites.unpack(root, key);
+  if (win.isDestroyed()) throw new Error('kapandı');
+  // Yeni yazılan dosyalar diske tam geçene kadar arşiv durur: elektrik kesilirse ona dönülür
+  const spare = () => setTimeout(() => sites.drop(sites.fileOf(root)).catch(spare), 60000);
+  if (how === 'ok') spare();
+  const left = how === 'none' && fs.existsSync(sites.dirOf(root));
+  openSession();
+  return left ? 'left' : how;
+}
+function openSession() {
+  purgeExtData(false); // oturum açılmadan: sonrasında dosyalar kilitli
+  opened = true;
+  const s = ses();
+  hookRequests(s);
+  hookResponses();
+  s.setPermissionRequestHandler(onPermission);
+  s.setPermissionCheckHandler(checkPermission);
+  s.on('will-download', (_e, item) => trackDownload(item));
+  // Eklenti güncellemesi kilitliyken biterse yeni sürüm çalışmasın
+  s.extensions.on('extension-loaded', (_e, x) => setTimeout(() => { if (!unlocked) s.extensions.removeExtension(x.id); }));
+  initExtensions();
+  applyAdblock();
+}
+
+function unlock(how) {
   const first = fresh;
   unlocked = true;
   fresh = false;
-  after = null;
+  after = null; packKey = null;
+  erase(dataFile('resume'));
   clearTimeout(quitTimer);
   fails = 0;
   resetIdle();
@@ -1188,11 +1272,15 @@ function unlock() {
   const n = ++unlockSeq, snap = savedSession;
   win.webContents.once('did-finish-load', async () => {
     pushDl();
-    if (first && (settings.clearOnClose || settings.noHist)) await endClean(); // bilgisayar birden kapandıysa geçen seferden kalanlar
+    if (first) await endClean(); // kilitliyken ya da birden kapandıysa geçen seferden kalanlar
     await histAuto(); // sekmeler açılmadan: silinecek çerezler gönderilmesin
     if (settings.adFilters) await initAdblock(); // kendi filtrelerin şifreli dosyada: ancak şimdi okunabildi
     await loadExtensions();
-    if (unlocked && n === unlockSeq) { restore(snap); fillIcons(); openWaiting(); }
+    if (!unlocked || n !== unlockSeq) return;
+    restore(snap); fillIcons(); openWaiting();
+    if (how === 'bad') ask({ title: tr('Site verisi okunamadı'), note: tr('Dosya bozulmuş. Sitelere yeniden giriş yapman gerekebilir.'), yes: tr('Tamam'), now: true, only: true });
+    if (how === 'left' && settings.sealed) ask({ title: tr('Site verisi geçen sefer şifrelenemedi'), note: tr('Bilgisayar birden kapanmış olabilir. Aegis kilitlenince ya da kapanınca yeniden şifrelenecek.'), yes: tr('Tamam'), now: true, only: true });
+    if (how === 'ok' && !settings.sealed) { settings.sealed = true; persist('settings'); }
   });
   win.loadFile(path.join(__dirname, 'app.html'));
 }
@@ -1225,7 +1313,7 @@ function dlOp(op, id) {
   else if (op === 'dlCancel' && d?.state === 'progressing') d.item.cancel();
 }
 
-let mine = [];                    // bu açılışta inen dosyalar { path, size, time }; yalnızca bellekte
+let mine = resumed?.mine || [];   // bu açılışta inen dosyalar { path, size, time }; yalnızca bellekte
 // Yerinde duran ve sonradan değiştirilmemiş olanlar
 const leftovers = () => mine.filter((f) => { try { const s = fs.statSync(f.path); return s.size === f.size && s.mtimeMs === f.time; } catch { return false; } });
 const dlDir = () => (settings.dlDir && fs.existsSync(settings.dlDir) ? settings.dlDir : app.getPath('downloads'));
@@ -1245,7 +1333,7 @@ function trackDownload(item) {
   item.once('done', (_e, state) => {
     where();
     if (state === 'completed') try { const s = fs.statSync(d.path); mine.push({ path: d.path, size: s.size, time: s.mtimeMs }); } catch {}
-    d.state = state; d.received = item.getReceivedBytes(); pushDl(); });
+    d.state = state; d.received = item.getReceivedBytes(); pushDl(); settle(); });
   pushDl();
 }
 
@@ -1269,7 +1357,7 @@ function pushBlocked() {
   }, 250);
 }
 function applyAdblock() {
-  if (!blocker) return;
+  if (!blocker || !opened) return;
   const s = ses();
   try {
     if (settings.adblock && !blocker.isBlockingEnabled(s)) blocker.enableBlockingInSession(s);
@@ -1303,7 +1391,7 @@ function initAdblock() {
       b.onInjectCosmeticFilters = async (e, ...a) => (siteOff(e.sender.getURL()) ? undefined : onInjectCosmeticFilters(e, ...a));
       b.on('request-blocked', countBlocked);
       b.on('request-redirected', countBlocked);
-      if (blocker?.isBlockingEnabled(ses())) blocker.disableBlockingInSession(ses());
+      if (opened && blocker?.isBlockingEnabled(ses())) blocker.disableBlockingInSession(ses());
       blocker = b;
       applyAdblock();
     })
@@ -1380,6 +1468,18 @@ async function endClean() {
     else { const origins = await of('session'); if (origins.length) await ses().clearData({ dataTypes: SITE_DATA, origins }); }
     await ses().cookies.flushStore();
   } catch (e) { console.error('site verileri silinemedi:', e.message); }
+}
+const erase = (p) => sites.drop(p).catch((e) => console.error('silinemedi:', e.message));
+// Kilit ekranındayken kapanıyor: site verisi arşivde, anahtarı yok
+async function endLocked() {
+  const root = app.getPath('userData'), busy = opening;
+  // Bazı siteler tutulacaksa ayıklamak anahtar ister: onu kilit açılınca endClean yapar
+  const wipe = resumed && (opt('clearOnClose') || opt('noHist')) && !Object.values(opt('cookieRules')).includes('allow');
+  // Yarıda kalan kilit açmanın klasörü şifresiz kalmasın, süren şifreleme silinenin yerine yenisini koymasın
+  if (busy || wipe) { await busy; await sites.tidy(root).catch((e) => console.error('silinemedi:', e.message)); }
+  if (wipe) { await erase(sites.fileOf(root)); await erase(sites.dirOf(root)); }
+  if (resumed) await erase(dataFile('resume'));
+  if (resumed && opt('noHist')) await erase(dataFile('session'));
 }
 async function siteList() {
   const n = new Map();
@@ -1655,9 +1755,10 @@ function initExtensions() {
   ElectronChromeExtensions.handleCRXProtocol(session.defaultSession); // araç çubuğundaki eklenti simgeleri
 }
 
-// İlk kilit açılışında bir kez: kilitliyken hiçbir eklenti çalışmaz. Hata ya da takılma sekmelerin açılmasını engellemez.
+// Kilit açılınca: kilitliyken hiçbir eklenti çalışmaz. Hata ya da takılma sekmelerin açılmasını engellemez.
 function loadExtensions() {
-  extLoad ||= installChromeWebStore({
+  // Süreç kilitten sonra da yaşadıysa mağaza kurulu, yalnızca durdurulan eklentiler yeniden yüklenir
+  extLoad = (extLoad ? extLoad.then(() => loadAllExtensions(ses(), extDir())) : installChromeWebStore({
     session: ses(),
     extensionsPath: extDir(),
     beforeInstall: async ({ localizedName, manifest: m, icon }) => {
@@ -1665,7 +1766,7 @@ function loadExtensions() {
       const ok = await ask({ title: tr('{0} eklensin mi?', localizedName), icon: icon && !icon.isEmpty() ? icon.toDataURL() : '', lines, note: lines.length ? tr('Bu eklenti şunları yapabilecek:') : tr('Özel bir izin istemiyor.'), yes: tr('Eklentiyi ekle') });
       return { action: ok ? 'allow' : 'deny' };
     },
-  }).catch((e) => console.error('eklentiler yüklenemedi:', e.message));
+  })).catch((e) => console.error('eklentiler yüklenemedi:', e.message));
   return Promise.race([extLoad, new Promise((r) => setTimeout(r, 4000))]);
 }
 
@@ -1689,23 +1790,26 @@ async function wipeAll(keepVault) {
   for (const k of Object.keys(timers)) clearTimeout(timers[k]);
   await Promise.all(Object.values(writing));
   for (const d of downloads) if (d.state === 'progressing') d.item.cancel();
-  dek = null; after = null; mine = []; icons = {}; history = []; bookmarks = []; savedSession = null; settings = { ...DEFAULTS, lang: settings.lang, startArt: settings.startArt, appIcon: settings.appIcon }; // dil ve görünüş kişisel veri değil: ekran birden değişmesin
+  dek = null; after = null; packKey = null; mine = []; icons = {}; history = []; bookmarks = []; savedSession = null; settings = { ...DEFAULTS, lang: settings.lang, startArt: settings.startArt, appIcon: settings.appIcon }; // dil ve görünüş kişisel veri değil: ekran birden değişmesin
   downloads.length = 0; closed = []; lastSession = ''; grants.clear(); decided.clear();
   favCache.clear(); blockedUntil = 0;
-  const s = ses();
-  try {
-    await s.clearStorageData();
-    await s.clearCache();
-    await s.clearAuthCache();
-    await s.clearHostResolverCache();
-    await s.cookies.flushStore();
-  } catch (e) { console.error('oturum verisi silinemedi:', e.message); }
-  try {
-    for (const x of listExts()) s.extensions.removeExtension(x.id);
-    await fs.promises.rm(extDir(), { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  } catch (e) { console.error('eklentiler silinemedi:', e.message); }
-  purgeExtData(true); // açık dosyalar kilitli kalabilir; kalanı sonraki açılışta silinir
-  for (const n of keepVault ? ['history', 'icons', 'bookmarks', 'session', 'settings'] : ['history', 'icons', 'bookmarks', 'session', 'settings', 'vault']) {
+  const root = app.getPath('userData');
+  if (opened) {
+    const s = ses();
+    try {
+      await s.clearStorageData();
+      await s.clearCache();
+      await s.clearAuthCache();
+      await s.clearHostResolverCache();
+      await s.cookies.flushStore();
+    } catch (e) { console.error('oturum verisi silinemedi:', e.message); }
+    try { for (const x of listExts()) s.extensions.removeExtension(x.id); } catch (e) { console.error('eklentiler kapatılamadı:', e.message); }
+  }
+  await tidied; // şifreleyen süreç hâlâ yazıyorsa bitsin, yazdığı da silinsin
+  // Oturum açıksa klasördeki dosyalar kilitlidir: yukarıda içi boşaltıldı, kalanı sonraki açılışta silinir
+  for (const p of [sites.fileOf(root), sites.fileOf(root) + '.tmp', path.join(root, 'sites.bad'), extDir(), ...(opened ? [] : [sites.dirOf(root)])]) await erase(p);
+  if (opened) purgeExtData(true);
+  for (const n of ['history', 'icons', 'bookmarks', 'session', 'settings', 'resume', ...(keepVault ? [] : ['vault'])]) {
     for (const ext of ['.json', '.json.tmp', '.json.sync']) {
       try { fs.rmSync(path.join(app.getPath('userData'), n + ext), { force: true }); } catch (e) { console.error(n + ' silinemedi:', e.message); }
     }
@@ -1721,6 +1825,7 @@ let relaunch = false;
 let asked = 0;                    // sekme sorusunun açıldığı an; -1: "Kapat" dendi
 // true: kapan, false: vazgeçildi, null: cevap bekleniyor. Dosya adları kilitliyken gösterilmez.
 function closeAsk() {
+  if (hand) return true; // kilitlenip yeniden başlıyor: kapanma soruları sorulmaz
   const files = opt('dlDelete') ? leftovers() : [];
   if (!files.length) {
     // Soru açıkken yeniden kapatmaya basmak "evet" sayılır: arayüz yanıt vermese de pencere kapanabilsin
@@ -1753,18 +1858,14 @@ const fromUI = (e) => win && e.sender === win.webContents;
 const fromPanel = (e) => e.senderFrame?.url.startsWith(PANEL_URL) && tabs.some((t) => t.view.webContents === e.sender);
 
 app.whenReady().then(() => {
-  purgeExtData(false); // kasa oturumu açılmadan: sonrasında dosyalar kilitli
-  hookRequests(ses());
-  hookResponses();
-  const s = ses();
-  s.setPermissionRequestHandler(onPermission);
-  s.setPermissionCheckHandler(checkPermission);
-  s.on('will-download', (_e, item) => trackDownload(item));
+  tidied = sites.tidy(app.getPath('userData')).catch((e) => console.error('yarım kalan site verisi silinemedi:', e.message));
+  if (!resumed) erase(dataFile('resume'));
   initAdblock();
-  initExtensions();
 
+  const w = resumed?.win, back = w && !w.focus; // kilitlenirken öndeki pencere değildi: kimsenin önüne çıkmaz, odağı almadan küçülmüş açılır
   win = new BrowserWindow({
     width: 1280, height: 820,
+    ...(w && { x: w.x, y: w.y, width: w.width, height: w.height, show: w.focus }), ...(back && { focusable: false }),
     backgroundColor: '#17161a',
     icon: markPng(),
     titleBarStyle: 'hidden',
@@ -1777,6 +1878,10 @@ app.whenReady().then(() => {
     },
   });
   win.setMenuBarVisibility(false);
+  if (back) { win.minimize(); win.setFocusable(true); }
+  else if (w) { win.setAlwaysOnTop(true); win.setAlwaysOnTop(false); } // Windows yeni süreci öne almayabilir: hiç değilse arkada kalmasın
+  if (w?.max) { if (back) win.once('restore', () => win.maximize()); else win.maximize(); }
+  if (resumed) armQuit();
   win.on('resize', layout);
   win.on('enter-full-screen', layout);
   win.on('leave-full-screen', layout);
@@ -1799,19 +1904,33 @@ app.whenReady().then(() => {
   ipcMain.handle('vault:art', (e) => fromUI(e) ? artOf() : null);
   ipcMain.handle('vault:status', (e) => fromUI(e) ? { hasPassword: !!readVault() } : null);
 
-  ipcMain.handle('vault:setup', (e, pw) => {
-    if (!fromUI(e) || readVault()) return { ok: false };
+  // 'dek' ancak site verisi ve ayarlar açılınca atanır: pencere bu sırada kapanırsa boş bellek dosyaların üstüne yazılmasın
+  const enter = async (key) => {
+    let how;
+    try { how = await openSites(key); } catch (err) { return { ok: false, error: err.code === 'ENOSPC' ? tr('Diskte yer kalmadı. Yer açıp yeniden dene.') : tr('Site verisi açılamadı') + ': ' + (err.code || err.message) }; }
+    dek = key;
+    loadData();
+    if (resumed && how !== 'live') await bringBack();
+    unlock(how);
+    return { ok: true };
+  };
+  // Aynı anda tek kilit açma; endLocked bitmesini bekler
+  const one = (fn) => (e, ...a) => {
+    if (!fromUI(e) || unlocked || opening) return { ok: false };
+    const p = Promise.resolve(locking).then(() => fn(...a));
+    opening = p.catch(() => {}).finally(() => { opening = null; });
+    return p;
+  };
+  ipcMain.handle('vault:setup', one(async (pw) => {
+    if (readVault()) return { ok: false };
     if (typeof pw !== 'string' || pw.length < 8) return { ok: false, error: tr('En az 8 karakter') };
     const key = crypto.randomBytes(32);
     saveVault({ ...newRecord(pw, key), alt: randomRecord() });
-    usedAlt = false; dek = key;
-    loadData();
-    unlock();
-    return { ok: true };
-  });
+    usedAlt = false;
+    return enter(key);
+  }));
 
-  ipcMain.handle('vault:unlock', async (e, pw) => {
-    if (!fromUI(e) || unlocked) return { ok: false };
+  ipcMain.handle('vault:unlock', one(async (pw) => {
     const wait = blockedUntil - Date.now();
     if (wait > 0) return { ok: false, wait: Math.ceil(wait / 1000) };
     const v = readVault();
@@ -1821,31 +1940,29 @@ app.whenReady().then(() => {
     const isDuress = verify(pw, v.alt || randomRecord());
     if (isReal) {
       usedAlt = false;
-      try { dek = dataKey(pw, v); } catch (err) { return { ok: false, error: tr('Kaydedilemedi') + ': ' + err.message }; }
-      loadData();
-      unlock();
-      return { ok: true };
+      let key;
+      try { key = dataKey(pw, v); } catch (err) { return { ok: false, error: tr('Kaydedilemedi') + ': ' + err.message }; }
+      return enter(key);
     }
     if (isDuress) {
       // İkinci şifre: tüm veriyi sessizce sil, sonra normal bir açılışmış gibi boş tarayıcıyı aç
       await wipeAll(true);
       usedAlt = true;
-      try { dek = dataKey(pw, v); } catch { dek = crypto.randomBytes(32); }
-      loadData();
-      unlock();
-      return { ok: true };
+      let key;
+      try { key = dataKey(pw, v); } catch { key = crypto.randomBytes(32); }
+      return enter(key);
     }
     fails++;
     blockedUntil = Date.now() + Math.min(2 ** fails * 500, 60000);
     return { ok: false, wait: Math.ceil((blockedUntil - Date.now()) / 1000) };
-  });
+  }));
 
   // "Şifremi unuttum": şifre kurtarılamaz, tek yol her şeyi silip yeniden kurmak
-  ipcMain.handle('vault:reset', async (e, confirm) => {
-    if (!fromUI(e) || unlocked || confirm !== tr('SIFIRLA')) return { ok: false };
+  ipcMain.handle('vault:reset', one(async (confirm) => {
+    if (confirm !== tr('SIFIRLA')) return { ok: false };
     await wipeAll();
     return { ok: true };
-  });
+  }));
 
   const ui = (ch, fn) => ipcMain.on(ch, (e, ...a) => { if (fromUI(e) && unlocked) fn(...a); });
   ipcMain.on('app:lock', (e) => { if (fromUI(e)) lock(); });
@@ -1932,7 +2049,7 @@ app.whenReady().then(() => {
   // Ana sayfadaki kamera/mikrofon yayını başladı ya da bitti
   ipcMain.on('cap', (e, c) => { const t = byWc(e.sender); if (!t || !unlocked) return; t.cap = c?.audio || c?.video ? { audio: !!c.audio, video: !!c.video } : null; pushState(); });
   ipcMain.on('copied', () => { if (unlocked) markCopy(); });
-  ipcMain.on('activity', () => { if (unlocked) resetIdle(); });
+  ipcMain.on('activity', () => { if (unlocked) resetIdle(); else lastInput = Date.now(); });
 
   // Yalnızca yerel sayfaların preload'u ister
   ipcMain.on('lang', (e) => { e.returnValue = { lang: settings.lang, text: LANGS[settings.lang] || {}, icon: settings.appIcon }; });
@@ -1987,18 +2104,31 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', () => {
-  ses().cookies.flushStore().catch(() => {});
+  if (opened) ses().cookies.flushStore().catch(() => {});
   saveAll();
 });
+// Site verisini Aegis kapanınca şifreleyecek süreç bir kez başlar. Kilitliyken anahtar packKey'dedir.
+let sealing = null;
+const sealSites = () => sealing ||= (async () => {
+  const key = packKey || (dek && sites.newKey(dek));
+  if (opened && key) await sites.packLater(app.getPath('userData'), key, [process.pid, ...app.getAppMetrics().map((m) => m.pid)]);
+})().catch((e) => console.error('site verisi şifrelenemeyecek:', e.message));
 // Son temizlik bitmeden süreç kapanmaz (en çok 15 saniye)
-let tidied = false;
+let ended = false;
 app.on('will-quit', (e) => {
-  if (!tidied) {
+  if (!ended) {
     e.preventDefault();
-    tidied = true;
-    Promise.race([Promise.all([cleaning, endClean()]), new Promise((ok) => setTimeout(ok, 15000))]).finally(() => app.quit());
+    ended = true;
+    within(Promise.all([cleaning, !opened ? endLocked() : hand ? ses().cookies.flushStore() : endClean()]), 15000).catch((err) => console.error('son temizlik:', err.message))
+      .then(sealSites).finally(() => setImmediate(() => app.quit())); // bu olay bitmeden çağrılan quit yok sayılır, süreç asılı kalır
   } else {
-    if (relaunch) app.relaunch();
+    if (hand) try {
+      const k = crypto.randomBytes(32);
+      fs.writeFileSync(handFile, seal(k, Buffer.from(JSON.stringify({ ...hand, waiting })), 'restart'));
+      process.env.AEGIS_RESUME = k.toString('hex');
+    } catch (err) { console.error('kilit bilgisi bırakılamadı:', err.message); }
+    // Aegis bir bağlantıyla açıldıysa o bağlantı her yeniden başlatmada baştan açılmasın
+    if (relaunch || hand) app.relaunch({ args: process.argv.slice(1).filter((a) => !isWeb(a)) });
     // Chromium bazen kapanırken asılı kalıyor; asılı süreç Aegis'in yeniden açılmasını engeller. Veriler bu noktada yazılmıştır.
     new Worker('setTimeout(() => process.kill(process.pid), 5000)', { eval: true });
   }

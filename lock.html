@@ -76,22 +76,26 @@
     $('pw').value = $('pw2').value = '';
     $('pw').focus();
   }
-  initMode();
+  // Kilitlenirken Aegis yeniden başlar: kapanmak üzere olan bu pencereye şifre yazılmasın
+  if (location.search === '?closing') { for (const x of document.querySelectorAll('#f input, #f button, #forgot')) x.hidden = true; $('sub').textContent = tr('Kilitleniyor…'); }
+  else initMode();
   // Başında kimse yokken çiçekler durur, fare oynayınca sürer
   vault.art().then((a) => { if (a) dither($('art'), a.src, a.live, '.bar', 60000); });
 
+  let busy = false;
   $('f').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (busy) return;
     $('msg').className = ''; $('msg').textContent = '';
     const pw = $('pw').value;
     let r;
-    if (setup) {
-      if (pw !== $('pw2').value) { $('msg').textContent = tr('Şifreler uyuşmuyor'); return; }
-      r = await vault.setup(pw);
-    } else {
-      r = await vault.unlock(pw);
-    }
+    if (setup && pw !== $('pw2').value) { $('msg').textContent = tr('Şifreler uyuşmuyor'); return; }
+    // Site verisi açılırken bir iki saniye geçer
+    const slow = setTimeout(() => { $('msg').className = 'ok'; $('msg').textContent = tr('Açılıyor…'); }, 400);
+    busy = true;
+    try { r = await (setup ? vault.setup(pw) : vault.unlock(pw)); } finally { busy = false; clearTimeout(slow); }
     if (r && !r.ok) {
+      $('msg').className = '';
       $('msg').textContent = r.error || (r.wait ? tr('Yanlış şifre. {0} sn bekle.', r.wait) : tr('Hata'));
       $('pw').value = '';
       $('pw').focus();

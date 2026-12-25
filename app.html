@@ -593,6 +593,7 @@
     $('askn').textContent = q.note || ''; $('askn').hidden = !q.note;
     $('askl').replaceChildren(...(q.lines || []).map((l) => el('li', '', l))); $('askl').hidden = !q.lines?.length;
     $('askyes').textContent = q.yes;
+    $('askno').hidden = !!q.only; // yalnızca haber veriyor
     $('ask').hidden = false;
     showOverlay('ask'); // menüden önce: açık menünün anlık görüntüsü korunur
     closeMenu();

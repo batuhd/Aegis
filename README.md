@@ -19,6 +19,8 @@ Aegis, Windows için Chromium tabanlı bir web tarayıcısı. Şifreyle açılı
 **Kilit**
 
 - Geçmiş, yer imleri, açık sekmeler ve ayarlar diske AES-256-GCM ile şifrelenip yazılır. Anahtarı yalnızca senin şifren açar.
+- Çerezler ve öteki site verileri Aegis kilitliyken ve kapalıyken tek bir şifreli dosyada durur. Bunun için Aegis kilitlenince kapanır ve kilit ekranıyla geri gelir, bir saniye kadar sürer. Önbellek şifrelenmez, her kilitte silinir.
+- Kilitliyken hiçbir eklenti çalışmaz.
 - Beş dakika dokunmazsan kilitlenir. Süreyi değiştirebilirsin. Baktığın sekmede video ya da ses çalıyorsa kilitlenmez.
 - Kilitlenince anahtarı ve verilerini bellekten bırakır, Aegis'ten kopyaladığın metni panodan siler.
 - Bir saat kilitli kalırsa kapanır. Sekmelerin sonraki açılışta geri gelir.
@@ -73,7 +75,7 @@ PowerShell `npm.ps1` dosyasını çalıştıramadığını söylerse `npm` yerin
 ## Bilmen gerekenler
 
 - **Şifreni kimse kurtaramaz.** Unutursan tek yol her şeyi silip baştan başlamak.
-- **Her şey şifreli değil.** Çerezler, önbellek ve eklentiler Chromium'un kendi klasöründe şifresiz durur. Dil ve reklam engelleme düzeyi gibi, kilit açılmadan gereken birkaç ayar da öyle.
+- **Her şey şifreli değil.** Kilit açıkken site verileri (çerezler, girişler, önbellek) Chromium'un kendi klasöründe şifresiz durur. Windows'u Aegis açıkken kapatırsan ya da bilgisayar birden kapanırsa sonraki kilide kadar orada kalır. Eklentilerin kodu ile dil ve reklam engelleme düzeyi gibi, kilit açılmadan gereken birkaç ayar hiç şifrelenmez.
 - **Kendini güncellemez.** Güvenlik yamalarını almak için yeni sürümü senin kurman gerekir.
 - **Seni görünmez yapmaz.** Girdiğin siteler IP adresini görür. VPN'in ya da Tor'un yerini tutmaz.
 - **Bağımsız bir güvenlik denetiminden geçmedi.**
