@@ -1055,7 +1055,7 @@ function zoom(wc, d) {
 async function savePage(wc) {
   const name = (wc.getTitle() || 'sayfa').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 100);
   const r = await dialog.showSaveDialog(win, { defaultPath: path.join(dlDir(), name + '.html'), filters: [{ name: tr('Web sayfası'), extensions: ['html'] }] });
-  if (!r.canceled && !wc.isDestroyed()) wc.savePage(r.filePath, 'HTMLComplete').catch((e) => dialog.showErrorBox(tr('Sayfa kaydedilemedi'), e.message));
+  if (!r.canceled && !wc.isDestroyed()) wc.savePage(r.filePath, 'HTMLComplete').catch((e) => ask({ title: tr('Sayfa kaydedilemedi'), note: e.message, yes: tr('Tamam'), now: true, only: true }));
 }
 
 function viewSource(wc) {
@@ -1645,9 +1645,9 @@ function setPassword(which, { cur, next } = {}) {
 let pendingAsk = null, askId = 0, askQueue = Promise.resolve();
 function ask(o) {
   const p = askQueue.then(() => new Promise((done) => {
-    if (!unlocked || win.isDestroyed()) return done(false);
+    if (!(unlocked || o.locked) || win.isDestroyed()) return done(false);
     const id = ++askId;
-    pendingAsk = { id, done: (ok) => { pendingAsk = null; done(ok); } };
+    pendingAsk = { id, done: (v) => { pendingAsk = null; done(v); } };
     win.webContents.focus();
     win.webContents.send('app:ask', { id, ...o });
   }));
@@ -1822,31 +1822,29 @@ async function wipeAll(keepVault) {
 
 // ---------- kapanış ----------
 let relaunch = false;
-let asked = 0;                    // sekme sorusunun açıldığı an; -1: "Kapat" dendi
-// true: kapan, false: vazgeçildi, null: cevap bekleniyor. Dosya adları kilitliyken gösterilmez.
+let asked = 0;                    // kapanma sorusunun açıldığı an; -1: cevaplandı, kapanabilir
+// true: kapan, null: cevap bekleniyor
 function closeAsk() {
   if (hand) return true; // kilitlenip yeniden başlıyor: kapanma soruları sorulmaz
   const files = opt('dlDelete') ? leftovers() : [];
-  if (!files.length) {
-    // Soru açıkken yeniden kapatmaya basmak "evet" sayılır: arayüz yanıt vermese de pencere kapanabilsin
-    if (!unlocked || !settings.askClose || tabs.length < 2 || asked < 0 || (asked && Date.now() - asked > 2000)) return true;
-    if (!asked) {
-      asked = Date.now();
-      if (win.isMinimized()) win.restore(); // görev çubuğundan kapatıldıysa soru görünsün
-      win.focus();
-      sureMany(tabs.length).then((ok) => { asked = ok ? -1 : 0; if (ok) win.close(); else relaunch = false; });
-    }
-    return null;
+  if (!files.length && (!unlocked || !settings.askClose || tabs.length < 2)) return true;
+  // Soru açıkken yeniden kapatmaya basınca kapanır, dosyalar silinmez: arayüz yanıt vermese de pencere kapanabilsin
+  if (asked < 0 || (asked && Date.now() - asked > 2000)) return true;
+  if (!asked) {
+    asked = Date.now();
+    if (win.isMinimized()) win.restore(); // görev çubuğundan kapatıldıysa soru görünsün
+    win.focus();
+    (files.length ? askFiles(files) : sureMany(tabs.length)).then((ok) => { asked = ok ? -1 : 0; if (ok) win.close(); else relaunch = false; });
   }
-  asked = 0;
-  const names = files.slice(0, 8).map((f) => path.basename(f.path)).join('\n') + (files.length > 8 ? '\n…' : '');
-  const pick = dialog.showMessageBoxSync(win, { type: 'warning', message: tr('Dikkat: Aegis\'ten inen {0} dosya silinecek', files.length), detail: (unlocked ? names + '\n\n' : '') + tr('Silinen dosyalar geri gelmez.'),
-    buttons: [tr('Sil ve kapat'), tr('Dosyaları tut ve kapat'), tr('Vazgeç')], defaultId: 2, cancelId: 2, noLink: true });
-  if (pick === 2) return false;
-  if (pick === 0) {
-    const stuck = files.filter((f) => { try { fs.rmSync(f.path); return false; } catch { return true; } });
-    if (stuck.length) dialog.showErrorBox(tr('Bazı dosyalar silinemedi'), stuck.map((f) => path.basename(f.path)).join('\n'));
-  }
+  return null;
+}
+// Aegis'ten inen dosyalar. Dönen: kapansın mı. Dosya adları kilit ekranında yazılmaz.
+async function askFiles(files) {
+  const names = (l) => (unlocked ? l.slice(0, 8).map((f) => path.basename(f.path)).concat(l.length > 8 ? '…' : []) : []);
+  const pick = await ask({ title: tr('Dikkat: Aegis\'ten inen {0} dosya silinecek', files.length), note: tr('Silinen dosyalar geri gelmez.'), lines: names(files), yes: tr('Sil ve kapat'), alt: tr('Dosyaları tut ve kapat'), danger: true, locked: true });
+  if (!pick) return false;
+  const stuck = pick === true ? files.filter((f) => { try { fs.rmSync(f.path); return false; } catch { return true; } }) : [];
+  if (stuck.length) await ask({ title: tr('Bazı dosyalar silinemedi'), lines: names(stuck), yes: tr('Kapat'), now: true, only: true, locked: true });
   mine = [];
   return true;
 }
@@ -1888,9 +1886,7 @@ app.whenReady().then(() => {
   // Pencereyle birlikte sekmeler de yok edilir; oturum ondan önce yazılmalı
   win.on('blur', endCycle);
   win.on('close', (e) => {
-    const ok = closeAsk();
-    if (ok === false) relaunch = false;
-    if (!ok) return e.preventDefault();
+    if (!closeAsk()) return e.preventDefault();
     saveAll(); if (dek) cleanUp(); unlocked = false; clearTimeout(idleTimer);
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -1997,7 +1993,7 @@ app.whenReady().then(() => {
   ui('app:cmd', (name) => { if (Object.hasOwn(COMMANDS, name)) COMMANDS[name](); });
   ipcMain.handle('app:complete', (e, p) => (fromUI(e) && unlocked && settings.urlComplete ? complete(p) : ''));
   ui('app:sub', (on) => { if (subOpen !== !!on) { subOpen = !!on; layout(); } });
-  ui('app:answer', (id, ok) => { if (pendingAsk?.id === id) pendingAsk.done(ok === true); });
+  ipcMain.on('app:answer', (e, id, v) => { if (fromUI(e) && pendingAsk?.id === id) pendingAsk.done(v === 'alt' ? v : v === true); }); // kilit ekranı da cevaplar
   ui('app:overlay', (name, on) => setOverlay(name, !!on));
   ui('app:split', (id, side) => Number.isInteger(id) && doSplit(id, side));
   ui('app:unsplit', () => { split = null; layout(); pushState(); });

@@ -61,6 +61,14 @@
   <div id="rmsg" class="hint"></div>
 </div>
 
+<div class="card" id="ask" role="alertdialog" aria-modal="true" aria-labelledby="askt" hidden>
+  <h3 id="askt"></h3>
+  <div class="hint" id="askn"></div>
+  <button id="askyes" type="button"></button>
+  <button class="main" id="askalt" type="button"></button>
+  <button class="ghost" id="askno" type="button">Vazgeç</button>
+</div>
+
 <script src="art.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
@@ -100,6 +108,19 @@
       $('pw').value = '';
       $('pw').focus();
     }
+  });
+
+  // Kapanırken inen dosyalar kilit ekranında da sorulur
+  vault.onAsk((q) => {
+    const card = $($('reset').hidden ? 'main' : 'reset');
+    const answer = (v) => { $('ask').hidden = true; card.hidden = false; vault.answer(q.id, v); };
+    $('askt').textContent = q.title; $('askn').textContent = q.note || '';
+    $('askyes').textContent = q.yes; $('askyes').className = q.danger ? 'danger' : 'main';
+    $('askalt').textContent = q.alt || ''; $('askalt').hidden = !q.alt; $('askno').hidden = !!q.only;
+    $('askyes').onclick = () => answer(true); $('askalt').onclick = () => answer('alt'); $('askno').onclick = () => answer(false);
+    $('ask').onkeydown = (e) => { if (e.key === 'Escape') answer(false); };
+    card.hidden = true; $('ask').hidden = false;
+    $(q.only ? 'askyes' : 'askno').focus();
   });
 
   $('forgot').onclick = () => { $('main').hidden = true; $('reset').hidden = false; $('conf').value = ''; $('doReset').disabled = true; $('rmsg').textContent = ''; $('conf').focus(); };
