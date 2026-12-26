@@ -3,7 +3,7 @@
 const CELL = 2;
 const BAYER = (() => { let m = [[0]]; while (m.length < 8) { const n = m.length; m = Array.from({ length: n * 2 }, (_, y) => Array.from({ length: n * 2 }, (_, x) => m[y % n][x % n] * 4 + [[0, 2], [3, 1]][y < n ? 0 : 1][x < n ? 0 : 1])); } return m.flat().map((v) => (v + 0.5) / 64); })();
 // away: arkasında resmin soluk kalacağı öğeler. rest: bu kadar ms fare ve klavye oynamazsa hareket durur (0: durmaz)
-// canvas.dataset.full varsa bütün kareler yavaşça yanar (kilit açılırken)
+// canvas.dataset.full varsa ortadan dışarı ışık dalgaları yayılır (kilit açılırken). Bir dalga 1,1 sn: lock.html'deki simge de o sürede atar
 async function dither(canvas, src, live, away, rest = 0) {
   const img = new Image();
   img.src = src;
@@ -11,7 +11,7 @@ async function dither(canvas, src, live, away, rest = 0) {
   const g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)'), still = () => !live || calm.matches;
   const main = document.querySelector('main');
   if (!still()) canvas.parentNode.style.animation = 'none'; // hareketsiz çiçekler solarak gelir, canlılar açılarak
-  let W = 0, H = 0, tone, shade, out, last = 0, clock = 0, glow = 0, top, touched = performance.now(), awake = true;
+  let W = 0, H = 0, tone, shade, out, last = 0, clock = 0, glow = 0, wave = 0, top, touched = performance.now(), awake = true;
   const place = () => document.querySelector(away)?.getBoundingClientRect().top;
   function sample() {
     top = place();
@@ -38,11 +38,13 @@ async function dither(canvas, src, live, away, rest = 0) {
     }
   }
   function draw(t) {
-    const calmly = still(), pulse = calmly ? 0.6 : 0.62 + 0.34 * Math.sin(t / 900), beat = pulse + (1.6 - pulse) * glow, px = out.data;
+    const calmly = still(), pulse = calmly ? 0.6 : 0.62 + 0.34 * Math.sin(t / 900), px = out.data;
+    // Dalganın ortadan uzaklığa göre parlaklığı: önü keskin, arkası yumuşak
+    const ring = glow && Float32Array.from({ length: Math.ceil(Math.hypot(W, H) / 2) + 1 }, (_, d) => { const at = (((d / 260 - wave / 1100) % 1) + 1) % 1; return pulse + (0.4 + 1.5 * at ** 3 * Math.min(1, (1 - at) * 8) - pulse) * glow; });
     for (let y = 0, i = 0; y < H; y++) {
-      const k = calmly ? 1 : Math.max(0, Math.min(1, t / 700 - (1 - y / H) * 1.1)), open = k * k * (3 - 2 * k), row = (y & 7) * 8;
+      const k = calmly ? 1 : Math.max(0, Math.min(1, t / 700 - (1 - y / H) * 1.1)), open = k * k * (3 - 2 * k), row = (y & 7) * 8, dy = (y - H / 2) ** 2;
       for (let x = 0; x < W; x++, i++) {
-        const on = Math.min(1.25, tone[i]) * beat * open > BAYER[row + (x & 7)];
+        const beat = ring ? ring[Math.sqrt((x - W / 2) ** 2 + dy) | 0] : pulse, on = Math.min(1.25, tone[i]) * beat * open > BAYER[row + (x & 7)];
         px[i * 4 + 3] = on ? shade[i] : shade[i] * Math.min(0.3, tone[i] * 2) * open; // sönük kare de çiçeğin koyu tonunu gösterir
       }
     }
@@ -59,7 +61,8 @@ async function dither(canvas, src, live, away, rest = 0) {
       if (moved) sample();
       const step = Math.min(t - last, 100); // aradan sonra kaldığı yerden sürer
       clock += step;
-      glow = lit ? Math.min(1, glow + step / 600) : Math.max(0, glow - step / 300);
+      glow = lit ? Math.min(1, glow + step / 350) : Math.max(0, glow - step / 300);
+      wave = glow ? wave + step : 0;
       if (moved || !still()) draw(clock);
       last = t;
     }

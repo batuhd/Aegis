@@ -16,6 +16,14 @@
   /* şifre doğru: çiçekler ve kutu solar, tarayıcı gelir */
   .art, .card { transition:opacity .13s ease-out; }
   .open .art, .open .card { opacity:0; }
+  /* şifre denetlenip site verisi açılırken: simge çiçeklere yayılan dalgalarla atar, yazının üstünden ışık geçer */
+  @media (prefers-reduced-motion:no-preference) {
+    .wait .logo { animation:beat 1.1s ease-out infinite; }
+    .wait #msg.ok { background:linear-gradient(100deg,#c9ab17 38%,#fffbe0 50%,#c9ab17 62%) 100% 0/300% 100%; background-clip:text; color:transparent; animation:settle .2s ease-out, shine 1.1s linear infinite; }
+  }
+  @keyframes beat { 18% { transform:scale(1.1); } }
+  @keyframes settle { from { opacity:0; transform:translateY(4px); } }
+  @keyframes shine { to { background-position:0 0; } }
   .card[hidden] { display:none; }
   form { display:flex; flex-direction:column; gap:12px; margin:0; }
   .logo { width:88px; height:88px; margin:0 auto 4px; display:block; }
@@ -113,7 +121,7 @@
     // Site verisi açılırken bir iki saniye geçer
     const slow = setTimeout(() => { $('msg').className = 'ok'; $('msg').textContent = tr('Açılıyor…'); }, 400);
     busy = true;
-    $('art').dataset.full = 1;
+    $('art').dataset.full = 1; document.body.className = 'wait';
     try { r = await (setup ? vault.setup(pw) : vault.unlock(pw)); } finally { busy = false; clearTimeout(slow); }
     if (r?.ok) return;
     document.body.className = '';
@@ -125,7 +133,7 @@
     }
   });
 
-  vault.onOpening(() => { document.body.className = 'open'; });
+  vault.onOpening(() => { document.body.className = 'wait open'; });
 
   // Kapanırken inen dosyalar kilit ekranında da sorulur
   vault.onAsk((q) => {
