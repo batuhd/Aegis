@@ -60,6 +60,7 @@
   .set + .set { border-top:1px solid #323036; }
   .set > div { flex:1; min-width:0; }
   button.set:hover, label.set:hover { background:var(--raise); }
+  .sheet.gap { margin-top:10px; }
   .set:first-child { border-radius:14px 14px 0 0; } .set:last-child { border-radius:0 0 14px 14px; } .set:only-child { border-radius:14px; }
   .sw { display:block; width:38px; height:22px; padding:3px; border-radius:11px; background:#5a5762; flex:none; transition:background .15s; }
   .sw::after { content:""; display:block; width:16px; height:16px; border-radius:50%; background:var(--text); transition:transform .15s; }
@@ -120,6 +121,17 @@
   .rs button.f[aria-current] i { background:var(--accent); color:#1b1a1d; }
   .rs button.f i svg { width:15px; height:15px; }
   .rr { flex:1; min-width:0; padding:44px 48px 80px; }
+  /* kısayollar, görevler, takip */
+  kbd { min-width:44px; padding:6px 11px; border-radius:8px; background:var(--raise); font:13px/1.2 "Segoe UI",system-ui,sans-serif; text-align:center; }
+  .set > kbd { flex:none; }
+  .off { opacity:.5; }
+  .num { flex:none; width:84px; text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); font-size:13px; }
+  .task > :first-child { flex:none; width:20px; height:20px; }
+  .task > :first-child img { display:block; width:20px; height:20px; }
+  .task .acts { width:118px; flex-wrap:nowrap; justify-content:flex-end; }
+  #keymsg { margin:12px 0; }
+  .was { margin-top:6px; padding:8px 12px; border-radius:9px; background:var(--side); color:var(--text); overflow-wrap:anywhere; }
+  .set.new { box-shadow:inset 3px 0 var(--accent); }
   .day { margin:26px 0 6px; font-size:15px; font-weight:600; }
   .day:first-child { margin-top:0; }
   .empty { color:var(--muted); }
@@ -195,11 +207,12 @@
   const svg = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`;
   const LOCALE = tr('Dil') === 'Language' ? 'en-GB' : 'tr-TR';
   const X = svg('<path d="M4 4l8 8M12 4l-8 8"/>');
-  const TITLES = { general: tr('Genel'), address: tr('Adres çubuğu'), performance: tr('Performans'), tabs: tr('Sekmeler'), sites: tr('Site verileri'), security: tr('Güvenlik'), password: tr('Şifre'), adblock: tr('Reklam engelleyici'), extensions: tr('Eklentiler'), rss: tr('RSS okuyucu'), history: tr('Geçmiş'), bookmarks: tr('Yer imleri'), downloads: tr('İndirilenler'), about: tr('Aegis hakkında'), start: tr('Yeni sekme') };
+  const TITLES = { general: tr('Genel'), address: tr('Adres çubuğu'), performance: tr('Performans'), tabs: tr('Sekmeler'), sites: tr('Site verileri'), security: tr('Güvenlik'), password: tr('Şifre'), adblock: tr('Reklam engelleyici'), extensions: tr('Eklentiler'), rss: tr('RSS okuyucu'), history: tr('Geçmiş'), bookmarks: tr('Yer imleri'), downloads: tr('İndirilenler'), keys: tr('Kısayollar'), tasks: tr('Görev yöneticisi'), archive: tr('Sekme arşivi'), watch: tr('Sayfa takibi'), about: tr('Aegis hakkında'), start: tr('Yeni sekme') };
   const NAV = {
     general: '<path d="M2.5 4.5h6M12 4.5h1.5M2.5 11.5H4M7.5 11.5h6"/><circle cx="10.2" cy="4.5" r="1.7"/><circle cx="5.8" cy="11.5" r="1.7"/>',
     address: '<rect x="1.8" y="4.8" width="12.4" height="6.4" rx="3.2"/><path d="M5 8h4"/>',
     tabs: '<path d="M1.800 12.500h12.400M3 12.500V5.200A1.700 1.700 0 0 1 4.700 3.500h4.600A1.700 1.700 0 0 1 11 5.200v7.300"/>',
+    keys: '<rect x="1.800" y="4" width="12.400" height="8" rx="1.600"/><path d="M4.500 6.700v.1M7 6.700v.1M9.500 6.700v.1M11.800 6.700v.1M5 9.500h6"/>',
     performance: '<path d="M2.6 11.8a6 6 0 1 1 10.8 0M8 9.2l2.6-3.4"/><circle cx="8" cy="9.4" r=".9"/>',
     security: '<path d="M8 1.8l5 1.9v4c0 3.1-2.1 5.3-5 6.4-2.9-1.1-5-3.3-5-6.4v-4z"/><path d="M5.800 8l1.600 1.600 2.900-3.100"/>',
     password: '<rect x="3" y="7" width="10" height="7" rx="1.8"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/>',
@@ -275,6 +288,22 @@
     return readFeed(next, 1);
   }
 
+  // ---- arama kısayolları ----
+  async function bangView(st) {
+    const { all } = await data.call('bangs'), key = el('input'), url = el('input'), form = el('form', 'acts', key, url, el('button', 'b', tr('Ekle'))), msg = el('p', 'msg err'), box = el('div', 'sheet');
+    key.placeholder = '!yt'; key.style.width = '90px'; key.setAttribute('aria-label', tr('Kısayol')); url.placeholder = 'https://ornek.com/ara?q=%s'; url.style.flex = 1; url.setAttribute('aria-label', tr('Arama adresi'));
+    const put = async (v) => { const x = await save('bangs', v); if (x) { st.bangs = x.bangs; draw(); } return !!x; };
+    const draw = () => box.replaceChildren(...Object.entries({ ...all, ...st.bangs }).map(([k, u]) => el('div', 'set', el('kbd', '', '!' + k), text(host(u), u), Object.hasOwn(st.bangs, k) ? closeBtn(tr('Kısayolu kaldır'), () => { const n = { ...st.bangs }; delete n[k]; put(n); }) : null)));
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const k = key.value.trim().replace(/^!/, '').toLowerCase(), ok = k && await put({ ...st.bangs, [k]: url.value.trim() });
+      msg.textContent = ok ? '' : tr('Adres https:// ile başlamalı ve aranacak sözün yerine %s yazılmalı.');
+      if (ok) key.value = url.value = '';
+    };
+    draw();
+    return [...section(tr('Arama kısayolları'), tr('Adres çubuğuna "!yt kedi" yaz, doğrudan YouTube\'da arasın.')), form, msg, el('br'), box];
+  }
+
   // ---- ayar sayfaları ----
   const VIEWS = {
     async general() {
@@ -314,7 +343,10 @@
       const st = await data.call('settings');
       return [el('div', 'sheet',
         toggle(st, 'fullUrl', tr('Tam adresi her zaman göster'), tr('Kapalıyken https:// ve www. gizlenir, adrese tıklayınca görünür.')),
-        toggle(st, 'urlComplete', tr('Yazarken adresi tamamla'), tr('Yer imlerinden ve geçmişten tamamlar.')))];
+        toggle(st, 'urlComplete', tr('Yazarken adresi tamamla'), tr('Yer imlerinden ve geçmişten tamamlar.')),
+        toggle(st, 'cleanLinks', tr('Bağlantılardaki izleyici ekleri sil'), tr('utm, fbclid, igsh ve benzerleri. Açtığın ve kopyaladığın bağlantılarda.')),
+        toggle(st, 'unwrap', tr('Aracı yönlendirmeleri atla'), tr('t.co, l.instagram.com ve benzerlerinin arkasındaki asıl adrese doğrudan gider.'))),
+        ...(await bangView(st))];
     },
 
     async tabs() {
@@ -329,8 +361,15 @@
           toggle(st, 'tabMru', tr('Ctrl+Tab son kullandığım sırayla geçsin')),
           toggle(st, 'tabPreview', tr('Sekmenin üstünde durunca önizleme göster')),
           toggle(st, 'tabGroup', tr('Sekmeleri üst üste sürükleyince grupla'), tr('Sekmeyi ötekinin ortasına getirip bırak. Grubun adına sağ tıklayıp adını ve rengini değiştir.'))),
+        ...section(tr('Yerleşim')),
+        radios('side', [[false, tr('Sekmeler üstte')], [true, tr('Sekmeler yanda'), tr('Solda alt alta durur, uzun başlıklar okunur.')]], !!st.tabSide, (v) => save('tabSide', v)),
+        el('div', 'sheet gap',
+          toggle(st, 'spacesOn', tr('Çalışma alanları'), tr('Sekmelerini okul, iş, kişisel gibi alanlara ayır. Kapatınca bütün sekmeler tek alanda toplanır.')),
+          toggle(st, 'autoPip', tr('Sekme değiştirince video köşede oynasın'), tr('Yalnızca sesli oynayan videolar. Sekmeye dönünce yerine geçer.'))),
         ...section(tr('Kapatma')),
-        el('div', 'sheet', toggle(st, 'askClose', tr('Birden çok sekmeyi kapatmadan önce sor'))),
+        el('div', 'sheet', toggle(st, 'askClose', tr('Birden çok sekmeyi kapatmadan önce sor')),
+          el('div', 'set', text(tr('Eski sekmeleri arşive kaldır'), tr('Uzun süre bakmadığın sekme kapanır, adresi arşivde durur. Sabitlenenlere dokunulmaz.')), select(tr('Arşiv süresi'), [[0, tr('Kapalı')], [5, tr('5 gün')], [15, tr('15 gün')], [30, tr('30 gün')]], st.archiveDays, (v) => save('archiveDays', +v))),
+          door(tr('Sekme arşivi'), '', () => { location.hash = 'archive'; })),
       ];
     },
 
@@ -343,6 +382,8 @@
       return [el('div', 'sheet',
         toggle(st, 'lazyTabs', tr('Sekmeleri tıklayınca yükle'), tr('Aegis açılınca yalnızca son baktığın sekme yüklenir.')),
         el('div', 'set', text(tr('Kullanılmayan sekmeleri uyut'), tr('Belleği boşaltır. Sekme tıklanınca yeniden yüklenir. Ses çalan ve içine yazı yazdığın sekmeler uyutulmaz.')), nap),
+        el('div', 'set', text(tr('Bellek sınırı'), tr('Aşılınca en uzun süredir bakmadığın sekmeler uyutulur.')), select(tr('Bellek sınırı'), [[0, tr('Kapalı')], [1024, '1 GB'], [1536, '1,5 GB'], [2048, '2 GB'], [3072, '3 GB'], [4096, '4 GB']], st.memLimit, (v) => save('memLimit', +v))),
+        door(tr('Görev yöneticisi'), tr('Hangi sekme ne kadar bellek ve işlemci kullanıyor.'), () => { location.hash = 'tasks'; }),
         toggle(st, 'sleepPinned', tr('Sabitlenen sekmelere de uygula'), tr('Kapalıyken sabitlenen sekmeler hemen yüklenir ve uyumaz.')),
         el('div', 'set', text(tr('Çiçekli arkaplan'), tr('Yeni sekmede ve kilit ekranında görünür. Canlı çiçekler yalnızca ekrandayken işlemci kullanır.')), select(tr('Çiçekli arkaplan'), [['live', tr('Canlı')], ['still', tr('Hareketsiz')], ['off', tr('Kapalı')]], st.startArt, (v) => save('startArt', v))))];
     },
@@ -351,9 +392,28 @@
       const st = await data.call('settings');
       const [bar, draw] = restartBar(st), used = el('p', '', tr('Hesaplanıyor…'));
       data.call('dataSize').then((n) => { used.textContent = tr('Siteler diskte {0} yer kullanıyor.', size(n)); });
+      const dohUrl = el('input'), dohRow = el('div', 'set', text(tr('Sunucu adresi')), dohUrl), dohMsg = el('span', 'msg err');
+      dohUrl.value = st.dohUrl; dohUrl.placeholder = 'https://dns.ornek.com/dns-query'; dohUrl.spellcheck = false; dohUrl.setAttribute('aria-label', tr('Sunucu adresi')); dohRow.append(dohMsg);
+      dohUrl.onchange = async () => { const r = await save('dohUrl', dohUrl.value.trim()); dohMsg.textContent = r ? '' : tr('https:// ile başlayan bir adres yaz'); };
+      dohRow.hidden = st.doh !== 'custom';
       return [
+        ...section(tr('Tehlikeli siteler')),
+        el('div', 'sheet',
+          toggle(st, 'siteWarn', tr('Tehlikeli ve sahte adreslerde uyar'), tr('Bildirilmiş dolandırıcılık sitelerini ve bilinen adlara benzetilmiş adresleri (аpple.com gibi) söyler. Girdiğin adres hiçbir yere gönderilmez, liste günde bir iner.')),
+          toggle(st, 'httpWarn', tr('HTTPS olmayan sitede sor'), tr('Önce şifreli sürümü dener, yoksa sana sorar.')),
+          toggle(st, 'lanShield', tr('Yerel ağ kalkanı'), tr('İnternetteki sayfalar modemine, yazıcına ve bu bilgisayara istek gönderemez. Yerel programlarla konuşan siteler bozulabilir.'))),
+        ...section(tr('Rahatsız edenler')),
+        el('div', 'sheet',
+          toggle(st, 'noBanner', tr('Çerez pencerelerini kendiliğinden reddet'), tr('"Tümünü reddet" düğmesini senin yerine bulup basar.')),
+          toggle(st, 'noAutoplay', tr('Sesli videolar kendiliğinden başlamasın'), tr('Yeni sekmelerde geçerli olur. Bir siteye izin vermek için adres çubuğundaki site düğmesini kullan.'))),
+        ...section(tr('Bağlantı')),
+        el('div', 'sheet',
+          el('div', 'set', text(tr('Şifreli DNS'), tr('İnternet sağlayıcın hangi adresleri aradığını okuyamaz. Seçtiğin sunucuya ulaşılamazsa siteler açılmaz.')), select(tr('Şifreli DNS'), [['', tr('Kapalı')], ['cloudflare', 'Cloudflare'], ['quad9', 'Quad9'], ['google', 'Google'], ['adguard', 'AdGuard'], ['mullvad', 'Mullvad'], ['custom', tr('Kendi sunucum')]], st.doh, (v) => { dohRow.hidden = v !== 'custom'; save('doh', v); })),
+          dohRow),
         ...section(tr('Gizlilik')),
         el('div', 'sheet',
+          toggle(st, 'noCapture', tr('Ekran görüntüsünde ve paylaşımında gizle'), tr('Aegis penceresi başka programların aldığı görüntülerde ve ekran paylaşımında görünmez. Sen de ekran görüntüsü alamazsın.')),
+          toggle(st, 'noFinger', tr('Parmak izi koruması'), tr('Siteler seni bilgisayarının çizim, ses ve donanım özelliklerinden daha zor tanır. Bazı siteler bozulabilir. Yeni sekmelerde geçerli olur.')),
           toggle(st, 'noCookies3p', tr('Üçüncü taraf çerezlerini engelle'), tr('Siteler seni başka sitelerde izleyemez. Bazı sitelerde gömülü giriş ve yorumlar çalışmayabilir.')),
           toggle(st, 'noReferrer', tr('Nereden geldiğimi gizle'), tr('Bir bağlantıya tıklayınca yeni site, önceki siteyi göremez. Yeni sekmelerde geçerli olur.')),
           toggle(st, 'gpc', tr('Sitelere verilerimi satmamalarını söyle'), tr('Global Privacy Control isteği gönderir. Uyup uymamak siteye kalır. Yeni sekmelerde geçerli olur.')),
@@ -405,7 +465,23 @@
       };
       q.oninput = draw;
       draw();
+      // Site panelinden yapılan seçimler ve proxy
+      const optBox = el('div', 'sheet'), pHost = el('input'), pAddr = el('input'), pMsg = el('span', 'msg err'), pForm = el('form', 'acts', pHost, pAddr, el('button', 'b', tr('Ekle')), pMsg);
+      pHost.placeholder = tr('ornek.com'); pHost.setAttribute('aria-label', tr('Site adresi')); pAddr.placeholder = 'socks5://127.0.0.1:9050'; pAddr.setAttribute('aria-label', tr('Proxy adresi'));
+      const setOpts = async (v) => { const x = await save('siteOpts', v); if (x) { st.siteOpts = x.siteOpts; drawOpts(); } return !!x; };
+      const say = (o) => [o.js === false && tr('JavaScript kapalı'), o.play && tr('Sesli video kendiliğinden başlar'), o.free && tr('Kopyalama engeli kalkık'), o.zap && tr('{0} öğe gizli', o.zap.length), o.proxy && 'Proxy: ' + o.proxy].filter(Boolean).join(', ');
+      const drawOpts = () => { const all = Object.entries(st.siteOpts); optBox.hidden = !all.length; optBox.replaceChildren(...all.map(([h, o]) => el('div', 'set', text(h, say(o)), closeBtn(tr('{0} kuralını kaldır', h), () => { const n = { ...st.siteOpts }; delete n[h]; setOpts(n); })))); };
+      pForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const v = pHost.value.trim().toLowerCase(), h = v && (v === 'onion' ? v : host(/^https?:\/\//.test(v) ? v : 'https://' + v));
+        if (!h || (!h.includes('.') && h !== 'onion')) return pHost.focus();
+        const ok = await setOpts({ ...st.siteOpts, [h]: { ...st.siteOpts[h], proxy: pAddr.value.trim() } });
+        pMsg.textContent = ok ? '' : tr('Adres şöyle olmalı: socks5://127.0.0.1:9050');
+        if (ok) pHost.value = '';
+      };
+      drawOpts();
       return [
+        ...section(tr('Siteye özel proxy ya da Tor'), tr('O sitenin kendi adresleri verdiğin proxy\'den geçer. Sayfanın başka sitelerden aldığı parçalar geçmez: tam gizlilik için Tor Browser kullan. Tor için Tor\'un bilgisayarında çalışıyor olması gerekir.')), pForm, el('br'), optBox,
         ...section(tr('Siteye özel kurallar'), tr('"Hep tut" seçilen sitenin verisi kapanışta silinmez. "Engelle" seçilen siteye giriş yapılamaz.')), rules, form,
         ...section(tr('Tek bir sitenin verisini sil'), list.length ? tr('O siteden çıkış yapılır.') : tr('Çerez kaydeden site yok.')), ...(list.length ? [el('div', 'acts', q), el('br'), box] : []),
       ];
@@ -479,7 +555,26 @@
         form('password', tr('Yeni şifre'), () => tr('Şifre değiştirildi')),
         ...section(tr('İkinci şifre'), tr('Boş bırakıp kaydedersen kaldırılır.')),
         form('password2', tr('İkinci şifre'), (v) => (v ? tr('Kaydedildi') : tr('Kaldırıldı'))),
+        ...section(tr('Şifreli yedek'), tr('Yer imleri, geçmiş, ayarlar, arşiv ve açık sekmelerin adresleri tek dosyada. Çerezler girmez: yeni bilgisayarda sitelere yeniden giriş yaparsın. Yedeğin şifresini unutursan açılamaz.')),
+        backupForm(true), el('br'), backupForm(false),
       ];
+      function backupForm(out) {
+        const a = field(tr('Yedeğin şifresi')), b = out && field(tr('{0} (tekrar)', tr('Yedeğin şifresi'))), msg = el('span', 'msg'), go = el('button', 'b' + (out ? ' y' : ''), out ? tr('Yedek al') : tr('Yedekten geri yükle')), f = el('form', 'sheet', a, b || null, el('div', 'acts', go, msg));
+        msg.setAttribute('role', 'status');
+        f.onsubmit = async (e) => {
+          e.preventDefault();
+          msg.className = 'msg err';
+          if (out && a.value.length < 8) return void (msg.textContent = tr('En az 8 karakter olmalı'));
+          if (out && a.value !== b.value) return void (msg.textContent = tr('Şifreler uyuşmuyor'));
+          go.disabled = true; msg.textContent = '';
+          const r = await data.call(out ? 'backup' : 'restore', a.value);
+          go.disabled = false;
+          if (!r) return;
+          msg.classList.toggle('err', !!r.error); msg.textContent = r.error || r.ok;
+          if (r.ok) f.reset();
+        };
+        return f;
+      }
     },
 
     async adblock() {
@@ -543,7 +638,9 @@
         el('div', 'sheet',
           mini('adblock', 'ad', tr('Reklam engelleyici'), tr('Reklam ve izleyicileri engeller.')),
           mini('volOn', 'vol', tr('Ses yükseltici'), tr('Sekmenin sesini %600\'e kadar yükseltir.')),
-          mini('cookieOn', 'cookie', tr('Çerez düzenleyici'), tr('Açık sitenin çerezlerini gör, değiştir, ekle, sil.'))),
+          mini('cookieOn', 'cookie', tr('Çerez düzenleyici'), tr('Açık sitenin çerezlerini gör, değiştir, ekle, sil.')),
+          mini('burnOn', 'burn', tr('Siteyi yak'), tr('Açık sitenin sekmelerini, çerezlerini, verisini ve geçmişini tek seferde siler.')),
+          mini('panicOn', 'panic', tr('Panik'), tr('Pencereyi gizler, sesi keser, Aegis\'i kilitler. Kısayolu Ctrl+Shift+X, Kısayollar sayfasından değişir.'))),
         ...section(tr('Mağazadan kurulanlar')),
       ];
       const redraw = (l) => l && page() === 'extensions' && VIEWS.extensions(l).then((v) => $('list').replaceChildren(...v));
@@ -561,6 +658,74 @@
         })),
         el('div', 'acts', store),
       ];
+    },
+
+    async keys() {
+      const box = el('div', 'sheet'), msg = el('p', 'msg');
+      msg.setAttribute('role', 'status'); msg.id = 'keymsg';
+      const draw = (list) => box.replaceChildren(...list.map((x) => {
+        const key = el('kbd', '', x.key || tr('Yok')), set = btn(tr('Değiştir'), async () => {
+          msg.className = 'msg'; msg.textContent = tr('{0} için yeni tuşlara bas. Vazgeçmek için Esc.', x.name);
+          key.textContent = '…';
+          const r = await data.call('keyCatch', x.id);
+          msg.textContent = ''; key.textContent = x.key || tr('Yok');
+          if (!r) return;
+          if (r.error) { msg.className = 'msg err'; msg.textContent = r.error; return; }
+          if (!r.clash) return draw(await data.call('keySet', { id: x.id, key: r.key }));
+          msg.className = 'msg err';
+          msg.replaceChildren(tr('{0} şu an "{1}" için kullanılıyor.', r.label, r.clash) + ' ', btn(tr('Yine de kullan'), async () => { msg.textContent = tr('"{0}" artık bu tuşla çalışmıyor.', r.clash); draw(await data.call('keySet', { id: x.id, key: r.key })); }), ' ', btn(tr('Vazgeç'), () => { msg.textContent = ''; }));
+          msg.scrollIntoView({ block: 'center' });
+        });
+        return el('div', 'set' + (x.off ? ' off' : ''), text(x.name, x.off ? tr('Eklentiler sayfasından açınca çalışır.') : ''), key, el('div', 'acts', x.own ? btn(tr('Varsayılan'), async () => draw(await data.call('keySet', { id: x.id, key: null }))) : null, set, x.key ? closeBtn(tr('Kısayolu kaldır'), async () => draw(await data.call('keySet', { id: x.id, key: '' }))) : null));
+      }));
+      draw(await data.call('keys'));
+      return [el('p', '', tr('Değiştir\'e bas, sonra istediğin tuşlara. Ctrl+1 ile Ctrl+9 sekmelere gider, değişmez.')), msg, box];
+    },
+
+    async tasks() {
+      const box = el('div', 'sheet'), sum = el('p'), other = el('div', 'sheet'), mb = (n) => tr('{0} MB', Math.round(n)), pct = (n) => tr('%{0}', n < 10 ? n.toFixed(1) : Math.round(n));
+      const draw = (d) => {
+        sum.textContent = tr('Aegis toplam {0} bellek kullanıyor.', mb(d.total)) + (d.limit ? ' ' + tr('Sınır {0}.', mb(d.limit)) : '');
+        box.replaceChildren(...d.tabs.sort((a, b) => b.mem - a.mem).map((x) => {
+          const go = btn('', () => data.call('taskGo', x.id), 't'); go.textContent = x.title;
+          return el('div', 'set task', siteIcon({ url: x.host, icon: x.icon }), el('div', '', go, el('p', '', x.asleep ? tr('Uyuyor') : x.shared ? tr('{0}, belleği aynı sitenin öteki sekmesiyle ortak', x.host) : x.host)), el('span', 'num', x.asleep ? '' : pct(x.cpu)), el('span', 'num', x.asleep ? '' : mb(x.mem)),
+            el('div', 'acts', x.can ? btn(tr('Uyut'), async () => draw(await data.call('taskNap', x.id))) : null, closeBtn(tr('Sekmeyi kapat'), async () => draw(await data.call('taskClose', x.id)))));
+        }));
+        other.replaceChildren(...d.rest.map((x) => el('div', 'set', text(x.title), el('span', 'num', pct(x.cpu)), el('span', 'num', mb(x.mem)))));
+      };
+      await data.call('tasks'); // işlemci payı iki ölçüm arasında hesaplanır
+      setTimeout(async function again() { if (page() !== 'tasks' || !box.isConnected) return; if (!document.hidden && !box.matches(':hover')) draw(await data.call('tasks')); setTimeout(again, 2000); }, 700);
+      draw(await data.call('tasks'));
+      return [sum, ...section(tr('Sekmeler')), box, ...section(tr('Aegis\'in kendisi')), other];
+    },
+
+    async archive() {
+      const list = (await data.call('archive')) || [], q = el('input'), box = el('div');
+      q.placeholder = tr('Ara'); q.setAttribute('aria-label', tr('Ara'));
+      const draw = () => {
+        const w = q.value.trim().toLocaleLowerCase('tr'), hit = list.filter((x) => !w || (x.title + ' ' + x.url).toLocaleLowerCase('tr').includes(w)).slice(0, 300);
+        box.replaceChildren(...(hit.length ? hit.map((x) => { const t = btn(x.title || x.url, () => data.call('archOpen', x.url), 't'); t.title = x.url; return el('div', 'row', siteIcon(x), el('div', 'grow', t, el('div', 's', host(x.url) + ', ' + new Date(x.t).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }))), closeBtn(tr('Arşivden sil'), async (e) => { const row = e.currentTarget.closest('.row'); await data.call('archDel', x.url); list.splice(list.indexOf(x), 1); fold(row).then(() => row.remove()); })); }) : [el('p', '', list.length ? tr('Aramana uyan bir şey yok.') : tr('Arşiv boş. Uzun süre bakmadığın sekmeler burada birikir.'))]));
+      };
+      q.oninput = draw;
+      draw();
+      return [...(list.length ? [el('div', 'acts', q, sure(btn(tr('Hepsini sil')), async () => { await data.call('archDel', true); load(); })), el('br')] : []), box];
+    },
+
+    async watch() {
+      const st = await data.call('settings'), box = el('div', 'sheet'), when = (t) => new Date(t).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const draw = (list) => {
+        box.hidden = !list.length;
+        box.replaceChildren(...list.map((x) => {
+          const sw = el('button', '', el('i', 'sw')); sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', x.on); sw.setAttribute('aria-label', x.title);
+          sw.onclick = async () => draw(await data.call('watchSet', { id: x.id, on: !x.on }));
+          const go = btn(x.title || x.url, () => data.call('watchOpen', { id: x.id }), 't'), note = x.lost ? tr('Seçtiğin kısım sayfada bulunamadı. Son bakış: {0}', when(x.last)) : x.changed ? tr('{0} tarihinde değişti', when(x.changed)) : tr('Değişmedi. Son bakış: {0}', when(x.last)), now = btn(tr('Şimdi bak'), async () => { now.disabled = true; draw(await data.call('watchNow', x.id)); });
+          return el('div', 'set' + (x.changed ? ' new' : ''), el('div', '', go, el('p', '', note), el('p', 'was', x.text.slice(0, 160)), x.old && x.changed ? el('p', '', tr('Önceki: {0}', x.old.slice(0, 160))) : null,
+            el('div', 'acts', select(tr('Ne sıklıkla'), [[15, tr('15 dakikada bir')], [60, tr('Saatte bir')], [360, tr('6 saatte bir')], [1440, tr('Günde bir')]], x.every, (v) => data.call('watchSet', { id: x.id, every: +v })), now, sure(btn(tr('Sil')), async () => draw(await data.call('watchDel', { id: x.id }))))), sw);
+        }));
+      };
+      draw(await data.call('watches'));
+      return [el('div', 'sheet', toggle(st, 'watchOn', tr('Sayfa takibi'), tr('Seçtiğin kısım değişince haber verir. Yalnızca Aegis açık ve kilitsizken bakar.'))), el('br'), box,
+        el('p', '', tr('Yeni takip için: sayfayı aç, Aegis menüsü > Sayfa araçları > Bu sayfayı takip et, sonra değişmesini beklediğin kısma tıkla.'))];
     },
 
     async rss() {
@@ -741,7 +906,7 @@
     document.body.classList.toggle('rss', p === 'rss');
     document.title = p === 'start' ? TITLES.start : TITLES[p] + ' - Aegis';
     $('h').textContent = TITLES[p];
-    for (const b of document.querySelectorAll('nav button')) if (b.dataset.p === (p === 'sites' ? 'security' : p)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    for (const b of document.querySelectorAll('nav button')) if (b.dataset.p === ({ sites: 'security', archive: 'tabs', tasks: 'performance' }[p] || p)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     $('q').hidden = p !== 'history' && p !== 'bookmarks';
     $('clear').hidden = p !== 'history' && p !== 'downloads';
     $('clear').textContent = p === 'history' ? tr('Geçmişi temizle') : tr('Listeyi temizle');

@@ -1,4 +1,5 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
+if (process.isMainFrame) ipcRenderer.on('run', (_e, code) => { webFrame.executeJavaScriptInIsolatedWorld(998, [{ code }]).catch(() => {}); });
 
 // Her sayfada: sadece "aktivite var" ve "bu panele tıklandı" sinyali gönderir, API açmaz.
 let last = 0;
@@ -61,6 +62,98 @@ if (process.isMainFrame && /^https?:$/.test(location.protocol) && location.hostn
       apply: (f, self, a) => { const p = Reflect.apply(f, self, a); p.then((s) => { for (const t of s.getTracks()) live.add(t); check(); timer ||= setInterval(check, 1000); }, () => {}); return p; },
     });
     MediaStreamTrack.prototype.clone = new Proxy(MediaStreamTrack.prototype.clone, { apply: (f, self, a) => { const t = Reflect.apply(f, self, a); if (live.has(self)) live.add(t); return t; } });
+  },
+});
+
+// ---- siteye özel ----
+if (/^https?:$/.test(location.protocol)) {
+  // Kopyalama ve sağ tık engeli kalkan sitede bu olaylar sayfanın betiklerine hiç ulaşmaz
+  let free = false;
+  if (process.isMainFrame) ipcRenderer.invoke('page').then((p) => { free = !!p?.free; }, () => {});
+  for (const ev of ['contextmenu', 'copy', 'cut', 'selectstart', 'dragstart']) window.addEventListener(ev, (e) => { if (free) e.stopImmediatePropagation(); }, true);
+  window.addEventListener('keydown', (e) => { if (free && (e.ctrlKey || e.metaKey) && /^[acx]$/i.test(e.key)) e.stopImmediatePropagation(); }, true);
+  // Alt+tık: bağlantının önizlemesi
+  window.addEventListener('click', (e) => {
+    const a = e.isTrusted && e.altKey && !e.ctrlKey && !e.shiftKey && !e.button && e.composedPath().find((n) => n.localName === 'a' && n.href);
+    if (!a || !/^https?:/.test(a.href)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    ipcRenderer.send('peek', a.href);
+  }, true);
+}
+
+// ---- yarım kalan formlar ----
+// Yalnızca kullanıcının yazdığı alanlar; şifre, kart ve kod alanları hiç alınmaz
+if (process.isMainFrame && /^https?:$/.test(location.protocol)) {
+  const FIELDS = 'input, textarea, select, [contenteditable=""], [contenteditable=true], [contenteditable=plaintext-only]', edited = new Set();
+  const label = (e) => e.name || e.id || '', secret = (e) => /^(password|hidden|file|submit|button|image|reset)$/.test(e.type) || /cc-|password|one-time/.test(e.autocomplete || '') || /card|cvv|cvc|otp|passw|şifre|sifre|parola|iban|pin\b/i.test(label(e) + ' ' + (e.placeholder || ''));
+  let timer = null, sent = '[]';
+  const collect = () => {
+    timer = null;
+    const all = [...document.querySelectorAll(FIELDS)], out = [];
+    for (const e of edited) {
+      const i = all.indexOf(e), v = e.isContentEditable ? e.innerText : e.value;
+      if (i < 0 || (!v && e.type !== 'checkbox') || v.length > 100000) { if (i < 0) edited.delete(e); continue; }
+      out.push(/^(checkbox|radio)$/.test(e.type) ? { i, n: label(e), c: e.checked } : { i, n: label(e), v });
+    }
+    if (sent !== (sent = JSON.stringify(out))) ipcRenderer.send('form', location.href, out.slice(0, 200));
+  };
+  const soon = () => { if (edited.size) timer ||= setTimeout(collect, 700); };
+  window.addEventListener('input', (e) => { const t = e.composedPath()[0]; const f = t?.closest?.(FIELDS); if (e.isTrusted && f && !secret(f)) { edited.add(f); soon(); } }, { passive: true, capture: true });
+  for (const ev of ['keydown', 'click']) window.addEventListener(ev, soon, { passive: true, capture: true }); // gönderilen mesaj kutusu boşalır: taslak da silinir
+  window.addEventListener('submit', (e) => { for (const x of edited) if (e.target.contains(x)) edited.delete(x); clearTimeout(timer); timer = setTimeout(collect, 50); }, { passive: true, capture: true });
+  ipcRenderer.on('form', (_e, list) => {
+    let left = list, tries = 0;
+    const fill = () => {
+      const all = [...document.querySelectorAll(FIELDS)];
+      left = left.filter((x) => {
+        const e = all[x.i] && label(all[x.i]) === x.n ? all[x.i] : x.n && all.find((y) => label(y) === x.n);
+        if (!e || secret(e)) return true;
+        if ('c' in x) e.checked = x.c;
+        else if (e.isContentEditable) { if (!e.innerText.trim()) e.innerText = x.v; }
+        else if (e.localName === 'select' || !e.value || e.value === e.defaultValue) e.value = x.v; // sayfanın kendi geri getirdiği metin ezilmesin
+        edited.add(e);
+        for (const ev of ['input', 'change']) e.dispatchEvent(new Event(ev, { bubbles: true }));
+        return false;
+      });
+      if (left.length && tries++ < 10) setTimeout(fill, 500); // alanları sonradan kuran sayfalar
+      else soon();
+    };
+    fill();
+  });
+}
+
+// ---- parmak izi koruması ----
+// Çizim, ses ve donanım bilgisi her sitede ve her açılışta biraz farklı görünür; aynı sitede hep aynıdır (her okuyuşta değişse belli olurdu)
+// shortcut: Worker içindeki çizimler (OffscreenCanvas) kapsanmaz; orası gerekirse Worker kurucusu sarılır
+const mask = process.argv.find((a) => a.startsWith('--aegis-mask='));
+if (mask && /^(https?|about|blob):$/.test(location.protocol)) contextBridge.executeInMainWorld({
+  args: [mask.slice(13) + (location.hostname.split('.').slice(-2).join('.') || 'x')],
+  func: (seed) => {
+    let h = 2166136261;
+    for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    const rnd = (i) => { let x = Math.imul(h ^ i, 0x5bd1e995); x ^= x >>> 15; return ((Math.imul(x, 0x5bd1e995) ^ (x >>> 13)) >>> 0) / 4294967296; };
+    const wrap = (o, k, apply) => { if (o?.[k]) o[k] = new Proxy(o[k], { apply }); };
+    const give = (o, k, v) => { const d = o && Object.getOwnPropertyDescriptor(o, k); if (d?.get) Object.defineProperty(o, k, { ...d, get: new Proxy(d.get, { apply: (f, self) => { Reflect.apply(f, self, []); return v; } }) }); };
+    const C2 = self.CanvasRenderingContext2D?.prototype, EL = self.HTMLCanvasElement?.prototype;
+    const read = C2?.getImageData, put = C2?.putImageData, ctx = EL?.getContext;
+    // Boyalı piksellerin küçük bir kısmında renk bir birim oynar: gözle görülmez
+    const noise = (d, w, x0, y0) => { for (let i = 0; i < d.length; i += 4) { const p = ((y0 + ((i / 4 / w) | 0)) * 4099 + x0 + ((i / 4) % w)) | 0; if (d[i + 3] === 255 && rnd(p) < 0.06) d[i + (p % 3 + 3) % 3] ^= 1; } };
+    if (read) {
+      wrap(C2, 'getImageData', (f, self, a) => { const r = Reflect.apply(f, self, a); noise(r.data, r.width, a[0] | 0, a[1] | 0); return r; });
+      const copy = (el) => {
+        if (!el.width || !el.height || el.width * el.height > 4e6) return el;
+        const c = document.createElement('canvas'); c.width = el.width; c.height = el.height;
+        const g = Reflect.apply(ctx, c, ['2d']);
+        try { g.drawImage(el, 0, 0); const d = Reflect.apply(read, g, [0, 0, c.width, c.height]); noise(d.data, d.width, 0, 0); Reflect.apply(put, g, [d, 0, 0]); return c; } catch { return el; }
+      };
+      for (const k of ['toDataURL', 'toBlob']) wrap(EL, k, (f, self, a) => Reflect.apply(f, copy(self), a));
+    }
+    for (const G of [self.WebGLRenderingContext, self.WebGL2RenderingContext]) wrap(G?.prototype, 'getParameter', (f, self, a) => { const r = Reflect.apply(f, self, a); return a[0] === 37445 ? 'Google Inc. (Intel)' : a[0] === 37446 ? 'ANGLE (Intel, Intel(R) UHD Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)' : r; });
+    const done = new WeakSet();
+    wrap(self.AudioBuffer?.prototype, 'getChannelData', (f, self, a) => { const r = Reflect.apply(f, self, a); if (!done.has(r)) { done.add(r); for (let i = 0; i < r.length; i += 97) r[i] += (rnd(i) - 0.5) * 2e-7; } return r; });
+    wrap(self.AnalyserNode?.prototype, 'getFloatFrequencyData', (f, self, a) => { Reflect.apply(f, self, a); for (let i = 0; i < a[0].length; i += 7) a[0][i] += (rnd(i) - 0.5) * 1e-3; });
+    give(Navigator.prototype, 'hardwareConcurrency', 8);
+    give(Navigator.prototype, 'deviceMemory', 8);
   },
 });
 
@@ -150,6 +243,16 @@ if (location.protocol === 'file:') {
       onBlocked: on('app:blocked'),
       onState: on('app:state'),
       onFocusUrl: on('app:focus-url'),
+      splitAt: send('app:split-at'),
+      search: (text) => ipcRenderer.invoke('app:search', text),
+      run: send('app:run'),
+      onPalette: on('app:palette'),
+      onNote: on('app:note'),
+      peek: send('app:peek-do'),
+      space: send('app:space'),
+      burnInfo: () => ipcRenderer.invoke('app:burn-info'),
+      siteOpt: send('app:site-opt'),
+      burn: send('app:burn'),
       onFindOpen: on('app:find-open'),
       onFindClose: on('app:find-close'),
       onFound: on('app:found'),

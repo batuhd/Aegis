@@ -33,16 +33,30 @@ Aegis is a Chromium-based web browser for Windows. It opens with a password. It 
 - You can set cookie rules for each site, clear cookies and site data on close, or never keep any history.
 - If you want, it blocks third-party cookies, keeps WebRTC from revealing your IP address, and tells sites not to sell your data (Global Privacy Control).
 - For stricter protection, you can turn off JIT, WebGL and WebGPU.
+- Asks first on reported scam sites, on addresses made to look like known names, and on sites without HTTPS. The check runs on your computer. The addresses you visit are not sent to anyone.
+- Removes trackers from links (utm, fbclid, igsh), skips redirect addresses such as t.co, and rejects cookie banners for you.
+- Forgetting tab: its cookies stay in memory only and are gone when the tab closes.
+- The window doesn't show up in screenshots or screen sharing. To take a screenshot yourself, turn this off in Settings > Security.
+- Optional: encrypted DNS, a proxy or Tor for a single site, fingerprint protection, a local network shield, burning a site, and a panic button.
 
 **Tabs**
 
-- Opens two pages side by side: drag a tab to the left or right side of the window.
+- Opens up to four pages side by side: drag a tab over the page and drop it on one of the layouts that appear.
+- Tabs sit on top or on the side and can be split into spaces. Tabs you haven't looked at for long move to an archive.
+- Alt+click a link to preview the page without opening it.
+- A half-filled form comes back even if the tab crashes or closes. Password and card fields are never saved.
 - Groups and pins tabs, and shows a preview when you hover over one.
 - Picks up where you left off. Tabs you aren't using go to sleep and free up memory.
-- A new tab opens either Google or Aegis's own page. The roses above are on Aegis's page, which you can choose in Settings > General.
+- A new tab opens either Google or Aegis's own page. The roses above are on Aegis's page, which you can choose in Settings > General. Their colors change with the hour and the season.
 
 **Also included**
 
+- A command box (Ctrl+K) that finds tabs, history, bookmarks, settings and commands in one place. It also takes search shortcuts such as `!yt cats`. Every keyboard shortcut can be changed.
+- Page translation between English and Turkish. It runs on your computer. The files download the first time you use it.
+- Page tools: hide an element, take a full page screenshot, float a video, copy clean text, and get told when a part you picked on a page changes.
+- A site panel: a site's permissions, cookies, sound, JavaScript and blocking behind one button in the address bar.
+- A task manager that shows how much memory and CPU each tab uses.
+- An encrypted backup of bookmarks, history and settings.
 - A cookie editor, and a volume booster that takes a tab up to 600%. Turn them on in Settings > Extensions.
 - An RSS reader.
 - Extensions from the Chrome Web Store.
@@ -79,12 +93,12 @@ If PowerShell says it can't run `npm.ps1`, type `npm.cmd` instead of `npm`.
 - **Nobody can recover your password.** If you forget it, the only way back in is to erase everything and start over.
 - **Not everything is encrypted.** While Aegis is unlocked, site data (cookies, sign-ins, the cache) sits unencrypted in Chromium's own folder. If you shut down Windows with Aegis open, or the computer loses power, it stays there until the next lock. Extension code and a few settings that Aegis needs before it is unlocked, such as the language and the ad blocking level, are never encrypted.
 - **It doesn't update itself.** To get security patches, you have to install the new version yourself.
-- **It doesn't make you invisible.** The sites you visit see your IP address. It does not replace a VPN or Tor.
+- **It doesn't make you invisible.** The sites you visit see your IP address. It does not replace a VPN or Tor. A proxy set for one site covers only that site's own addresses. Parts the page loads from elsewhere go direct.
 - **It has not had an independent security audit.**
 
 ## Thanks
 
-Aegis stands on these projects: [Chromium](https://www.chromium.org/), [Electron](https://www.electronjs.org/), [Ghostery Adblocker](https://github.com/ghostery/adblocker), [uBlock Origin](https://github.com/gorhill/uBlock), [EasyList](https://easylist.to/) and [electron-browser-shell](https://github.com/samuelmaddock/electron-browser-shell).
+Aegis stands on these projects: [Chromium](https://www.chromium.org/), [Electron](https://www.electronjs.org/), [Ghostery Adblocker](https://github.com/ghostery/adblocker), [uBlock Origin](https://github.com/gorhill/uBlock), [EasyList](https://easylist.to/) [electron-browser-shell](https://github.com/samuelmaddock/electron-browser-shell), and Mozilla's [Bergamot](https://browser.mt/) engine (MPL 2.0) for translation. Dangerous site lists: [malware-filter](https://gitlab.com/malware-filter) and [URLhaus](https://urlhaus.abuse.ch/).
 
 The painting on the new tab page: Daniel Seghers (Antwerp, 1590–1661), *Garland of roses and ivy suspended by ribbons, with a cabbage white and a tortoiseshell butterfly*. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Daniel_seghers_a_garland_of_roses_and_ivy_suspended_by_ribbons_with_a073258%29.jpg), public domain.
 
