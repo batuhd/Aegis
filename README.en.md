@@ -36,7 +36,7 @@ Aegis is a Chromium-based web browser for Windows. It opens with a password. It 
 - Asks first on reported scam sites, on addresses made to look like known names, and on sites without HTTPS. The check runs on your computer. The addresses you visit are not sent to anyone.
 - Removes trackers from links (utm, fbclid, igsh), skips redirect addresses such as t.co, and rejects cookie banners for you.
 - Forgetting tab: its cookies stay in memory only and are gone when the tab closes.
-- The window doesn't show up in screenshots or screen sharing. To take a screenshot yourself, turn this off in Settings > Privacy.
+- The window doesn't show up in screenshots or screen sharing. To take a screenshot yourself, turn this off in Settings > Privacy and security.
 - Optional: encrypted DNS, a proxy or Tor for a single site, fingerprint protection, a local network shield, burning a site, and a panic button.
 
 **Tabs**
@@ -47,7 +47,7 @@ Aegis is a Chromium-based web browser for Windows. It opens with a password. It 
 - A half-filled form comes back even if the tab crashes or closes. Password and card fields are never saved.
 - Groups and pins tabs, and shows a preview when you hover over one.
 - Picks up where you left off. Tabs you aren't using go to sleep and free up memory.
-- A new tab opens either your search engine (Google, DuckDuckGo, Brave Search or Bing) or Aegis's own page. The roses above are on Aegis's page, which you can choose in Settings > General. Their colors change with the hour and the season.
+- A new tab opens either your search engine (Google, DuckDuckGo, Brave Search or Bing) or Aegis's own page. The roses above are on Aegis's page, which you can choose in Settings > Tabs. Their colors change with the hour and the season.
 
 **Also included**
 

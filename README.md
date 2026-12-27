@@ -36,7 +36,7 @@ Aegis, Windows için Chromium tabanlı bir web tarayıcısı. Şifreyle açılı
 - Bildirilmiş dolandırıcılık sitelerinde, bilinen adlara benzetilmiş adreslerde ve HTTPS'i olmayan sitelerde önce sorar. Denetim bilgisayarında yapılır, girdiğin adres kimseye gönderilmez.
 - Bağlantılardaki izleyici ekleri (utm, fbclid, igsh) siler, t.co gibi aracı adresleri atlar, çerez pencerelerini senin yerine reddeder.
 - Unutan sekme: çerezleri yalnızca bellekte durur, sekme kapanınca gider.
-- Penceresi ekran görüntülerinde ve ekran paylaşımında görünmez. Kendin görüntü alacaksan Ayarlar > Gizlilik'ten kapat.
+- Penceresi ekran görüntülerinde ve ekran paylaşımında görünmez. Kendin görüntü alacaksan Ayarlar > Gizlilik ve güvenlik'ten kapat.
 - İsteğe bağlı: şifreli DNS, siteye özel proxy ya da Tor, parmak izi koruması, yerel ağ kalkanı, siteyi yakma ve panik düğmesi.
 
 **Sekmeler**
@@ -47,7 +47,7 @@ Aegis, Windows için Chromium tabanlı bir web tarayıcısı. Şifreyle açılı
 - Yarım kalan form, sekme çökse ya da kapansa da geri gelir. Şifre ve kart alanları kaydedilmez.
 - Sekmeleri gruplar, sabitler, üstünde durunca önizleme gösterir.
 - Kaldığın yerden devam eder. Kullanmadığın sekmeleri uyutup belleği boşaltır.
-- Yeni sekmede arama motorun (Google, DuckDuckGo, Brave Search ya da Bing) ya da Aegis'in kendi sayfası açılır. Yukarıdaki güller ikincisinde, Ayarlar > Genel'den seçilir. Renkleri saate ve mevsime göre değişir.
+- Yeni sekmede arama motorun (Google, DuckDuckGo, Brave Search ya da Bing) ya da Aegis'in kendi sayfası açılır. Yukarıdaki güller ikincisinde, Ayarlar > Sekmeler'den seçilir. Renkleri saate ve mevsime göre değişir.
 
 **Yanında gelenler**
 

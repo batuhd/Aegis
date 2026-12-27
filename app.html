@@ -683,7 +683,7 @@
         item(I.find, tr('Sayfada ara'), k.find, () => openFind()),
         item(I.print, tr('Yazdır'), k.print, () => vault.cmd('print')),
         item(I.out, tr('Varsayılan tarayıcıda aç'), '', () => vault.external())),
-      group(item(I.gear, tr('Ayarlar'), '', () => vault.open('general'))),
+      group(item(I.gear, tr('Ayarlar'), '', () => vault.open('look'))),
     ));
     drawDls();
   }
@@ -1002,7 +1002,7 @@
       ...(s.temp ? [] : [pick(tr('Çerezler'), [['', tr('Genel ayar')], ['allow', tr('Hep tut')], ['session', tr('Kapanınca sil')], ['block', tr('Engelle')]], s.rule, (v) => vault.siteDo('cookie', v))]), clear,
       ...(s.zap ? [item(I.cut, tr('Gizlenen öğeleri geri getir'), String(s.zap), () => vault.siteOpt('zap', null))] : []),
       item(GLOBE, tr('Bu site için proxy ya da Tor'), s.proxy ? tr('Açık') : '', () => { form.hidden = !form.hidden; if (!form.hidden) px.focus(); }, true)), form,
-      group(item(I.gear, tr('Güvenlik ayarları'), '', () => vault.open('security'))));
+      group(item(I.gear, tr('Gizlilik ve güvenlik'), '', () => vault.open('privacy'))));
   }
 
   // ---- Çerez düzenleyici ----
@@ -1377,7 +1377,7 @@
   }
   $('fold').innerHTML = I.side;
   $('fold').onclick = () => vault.fold();
-  $('foot').append(...[[I.gear, tr('Ayarlar'), 'general', ''], [I.history, tr('Geçmiş'), 'history', 'wide'], [ICONS.star, tr('Yer imleri'), 'bookmarks', 'wide'], [I.download, tr('İndirilenler'), 'downloads', 'wide']].map(([icon, name, page, cls]) => iconBtn(icon, name, () => vault.open(page), cls)));
+  $('foot').append(...[[I.gear, tr('Ayarlar'), 'look', ''], [I.history, tr('Geçmiş'), 'history', 'wide'], [ICONS.star, tr('Yer imleri'), 'bookmarks', 'wide'], [I.download, tr('İndirilenler'), 'downloads', 'wide']].map(([icon, name, page, cls]) => iconBtn(icon, name, () => vault.open(page), cls)));
   $('plus').innerHTML = I.plus;
   $('plus').onclick = () => vault.newTab();
   wireFill($('fill'));

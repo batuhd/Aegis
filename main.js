@@ -26,7 +26,7 @@ const sideW = () => (!settings.tabSide ? 0 : settings.sideSlim ? SLIM_W : SIDE_W
 const GAP = 6;                  // bölünmüş ekranda ayraç kalınlığı (app.html'deki #divider ile aynı)
 const PARTITION = 'persist:vault';
 const engine = () => links.ENGINES[settings.engine];
-const PAGES = ['general', 'address', 'performance', 'security', 'history', 'bookmarks', 'downloads', 'extensions', 'rss', 'adblock', 'password', 'about', 'look', 'privacy', 'backup', 'welcome', 'tabs', 'sites', 'keys', 'tasks', 'archive', 'watch'];
+const PAGES = ['general', 'address', 'performance', 'security', 'history', 'bookmarks', 'downloads', 'extensions', 'rss', 'adblock', 'password', 'about', 'look', 'privacy', 'tracking', 'network', 'bangs', 'welcome', 'tabs', 'sites', 'keys', 'tasks', 'archive', 'watch'];
 const OVERLAYS = ['drag', 'menu', 'resize', 'ask', 'cmd', 'peek'];
 const DARK = '#17161a';          // app.html'deki --page
 const PANEL = path.join(__dirname, 'panel.html');
@@ -1635,7 +1635,7 @@ function goTo(input) {
   if (!a || (a.internal && !isStart(a))) createTab(toUrl(input));
   else a.view.webContents.loadURL(toUrl(input));
 }
-const PAGE_NAMES = { general: 'Genel', look: 'Görünüm', address: 'Arama ve adres', performance: 'Performans', tabs: 'Sekmeler', privacy: 'Gizlilik', security: 'Güvenlik', sites: 'Site kuralları', password: 'Kilit ve şifre', backup: 'Yedek ve aktarma', adblock: 'Reklam engelleyici', extensions: 'Eklentiler', keys: 'Kısayollar', tasks: 'Görev yöneticisi', archive: 'Sekme arşivi', watch: 'Sayfa takibi', rss: 'RSS okuyucu', about: 'Aegis hakkında' };
+const PAGE_NAMES = { look: 'Görünüm', tabs: 'Sekmeler', address: 'Arama', privacy: 'Gizlilik ve güvenlik', password: 'Kilit ve yedek', extensions: 'Eklentiler', general: 'Sistem', adblock: 'Reklam engelleyici', tracking: 'İzlenmeye karşı', security: 'Saldırı ve dolandırıcılık', network: 'İnternet bağlantısı', sites: 'Çerezler ve site kuralları', performance: 'Performans', keys: 'Kısayollar', tasks: 'Görev yöneticisi', archive: 'Sekme arşivi', watch: 'Sayfa takibi', rss: 'RSS okuyucu', about: 'Aegis hakkında' };
 function search(q) {
   const words = fold(String(q || '').slice(0, 200)).split(/\s+/).filter(Boolean), labels = keyLabels(), hit = (...x) => { const t = fold(x.join(' ')); return words.every((w) => t.includes(w)); };
   const open = tabs.filter((t) => t.space && t.id !== activeId && hit(t.title, plainUrl(urlOf(t)))).sort((a, b) => (b.used || 0) - (a.used || 0)).slice(0, 6)
