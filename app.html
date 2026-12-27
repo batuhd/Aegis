@@ -6,8 +6,8 @@
 <title>Aegis</title>
 <style>
   :root {
-    --strip:#1b1a1d; --bar:#2c2b30; --field:#1b1a1d; --menu:#232227; --raise:#3b3940; --line:#44424a; --page:#17161a;
-    --text:#f3f1f4; --muted:#b1adb7; --accent:#ffe01b; --accent2:#ff6b1a; --forget:#b9a7ff; --top:88px; --left:0px;
+    --strip:#1b1a1d; --bar:#2c2b30; --field:#1b1a1d; --menu:#232227; --card:#2c2b30; --raise:#3b3940; --line:#44424a; --page:#17161a;
+    --text:#f3f1f4; --muted:#b1adb7; --accent:#ffe01b; --accent2:#ff6b1a; --forget:#b9a7ff; --top:88px; --left:0px; --edge:0px;
     --out:cubic-bezier(.2,.8,.2,1);
   }
   @property --p { syntax:'<percentage>'; inherits:true; initial-value:0%; }
@@ -197,32 +197,63 @@
   .it .dot { margin:0 3px; }
   .it[aria-current] { background:var(--raise); }
 
-  /* sekmeler yanda */
-  body.side { --left:232px; }
-  body.side #chrome { background:var(--bar); }
-  body.side #logo { top:7px; }
-  body.side #bar { padding:0 146px 0 46px; }
-  #col { display:none; }
-  body.side #col { display:block; position:fixed; left:0; top:var(--top); bottom:0; width:232px; background:var(--strip); }
-  body.side #space { left:8px; top:calc(var(--top) + 7px); width:216px; max-width:none; height:32px; padding:0 12px; font-size:13px; }
-  body.side #tabs { position:fixed; left:0; top:calc(var(--top) + 6px); bottom:0; width:232px; height:auto; margin:0; padding:0 8px 8px; flex-direction:column; align-items:stretch; overflow:hidden auto; scroll-padding:6px 0; scrollbar-width:none; }
-  body.side.spaces #tabs { top:calc(var(--top) + 44px); }
-  body.side .tab { flex:0 0 36px; width:100%; min-width:0; height:auto; padding:0 8px 0 12px; overflow:clip; overflow-clip-margin:0; }
-  body.side .tab.nil { flex-basis:0; }
+  /* sekmeler yanda: çerçeve tek renk, sayfa içinde yuvarlak köşeli bir levha gibi durur */
+  #foot, #fold { display:none; }
+  body.side { --strip:var(--tone); --bar:var(--tone); --field:#17161a; --edge:8px; --round:10px; background:var(--tone); }
+  body.side #chrome { background:none; animation-name:fade; }
+  body.side #logo { left:12px; top:7px; }
+  body.side #bar { padding:0 146px 0 48px; }
+  body.side #fold { display:grid; }
+  /* adres kutusu sayfayla aynı hizadan başlar */
+  body.side #pill { margin-left:max(6px, calc(var(--left) - 48px - 4 * 36px)); }
+  body.side #sub { padding-left:calc(var(--left) + 2px); }
+  body.side #space { left:8px; top:50px; width:calc(var(--left) - 16px); max-width:none; height:34px; padding:0 11px; gap:10px; border-radius:9px; color:var(--text); font-size:13px; font-weight:600; }
+  body.side #tabs { position:fixed; left:0; top:50px; bottom:48px; width:var(--left); height:auto; margin:0; padding:0 8px; flex-flow:row wrap; gap:0 6px; align-content:flex-start; align-items:stretch; overflow:hidden auto; scroll-padding:4px 0 44px; scrollbar-width:none; }
+  body.side.spaces #tabs { top:90px; }
+  body.side .tab, body.side .tab.pin { flex:0 0 100%; width:100%; min-width:0; height:36px; padding:0 8px 0 12px; overflow-clip-margin:0; transition:height .2s var(--out), opacity .14s, color .12s, visibility .2s; }
+  body.side .tab.nil { height:0; }
   body.side .tab::before, body.side .tab.on::before { inset:1px 0; border-radius:9px; background-image:none; }
-  body.side .tab.on::before { background:var(--hover, #3b3940); }
+  body.side .tab:hover::before { background:rgba(255,255,255,.055); opacity:1; }
+  body.side .tab.on::before { background:rgba(255,255,255,.115); }
   body.side .tab::after { display:none; }
-  body.side .tab.pin span { display:block; }
-  body.side .tab:is(.pl,.pm,.pr)::before { background:var(--bar); }
-  body.side .tab.pl::before { border-radius:9px 9px 0 0; inset:1px 0 0; } body.side .tab.pm::before { border-radius:0; inset:0; } body.side .tab.pr::before { border-radius:0 0 9px 9px; inset:0 0 1px; }
-  body.side .tab u { left:0; right:auto; top:7px; bottom:7px; width:3px; height:auto; border-radius:2px; }
-  body.side .gc { align-self:stretch; max-width:none; margin:6px 0 3px; text-align:left; transition:none; }
+  /* sabitlenenler: üstte, yan yana kutular */
+  body.side .tab.pin { flex:0 0 calc((100% - 18px) / 4); width:auto; height:44px; margin:0 0 6px; padding:0; justify-content:center; gap:0; }
+  body.side .tab.pin::before { inset:0; border-radius:11px; background:rgba(255,255,255,.05); }
+  body.side .tab.pin:hover::before { background:rgba(255,255,255,.09); }
+  body.side .tab.pin.on::before { background:rgba(255,255,255,.15); }
+  body.side .tab.pin.nil { flex-basis:0; height:0; margin:0; }
+  body.side .tab.pin + :not(.pin) { margin-top:8px; }
+  body.side .tab.pin .spk, body.side.slim .spk { position:absolute; right:2px; top:2px; width:16px; height:16px; background:var(--raise); }
+  body.side .tab.pin .spk svg, body.side.slim .spk svg { width:11px; height:11px; }
+  body.side .tab:not(.pin):is(.pl,.pm,.pr)::before { background:rgba(255,255,255,.055); }
+  body.side .tab:not(.pin).both:is(.pl,.pm,.pr)::before { background:rgba(255,255,255,.115); }
+  body.side .tab:not(.pin).pl::before { border-radius:9px 9px 0 0; inset:1px 0 0; } body.side .tab:not(.pin).pm::before { border-radius:0; inset:0; } body.side .tab:not(.pin).pr::before { border-radius:0 0 9px 9px; inset:0 0 1px; }
+  body.side .tab u { left:0; right:auto; top:8px; bottom:8px; width:3px; height:auto; border-radius:2px; }
+  /* grubun adı: renkli nokta ve yazı */
+  body.side .gc { flex:0 0 100%; max-width:none; height:28px; margin:6px 0 0; padding:0 12px; border-radius:9px; background:radial-gradient(circle at 20px 50%, var(--g) 4.500px, transparent 5px); color:var(--g); text-align:left; text-indent:21px; line-height:28px; transition:none; }
+  body.side .gc:hover { background-color:rgba(255,255,255,.055); filter:none; }
   body.side .gc.nil { height:0; margin-block:0; }
-  body.side #plus { position:static; width:100%; margin:4px 0 0; border-radius:9px; }
-  body.side #fill { position:static; flex:1 0 24px; }
+  body.side #plus { position:sticky; right:auto; bottom:0; flex:0 0 100%; width:100%; height:36px; margin:2px 0 0; padding:0 12px; border-radius:9px; display:flex; align-items:center; gap:9px; background:var(--tone); }
+  body.side #plus::after { content:attr(aria-label); }
+  body.side #plus:hover { background:color-mix(in srgb, #fff 6%, var(--tone)); }
+  body.side #fill { position:static; flex:1 0 100%; height:24px; background:none; }
+  body.side #foot { position:fixed; left:0; bottom:0; width:var(--left); height:48px; padding:0 8px; display:flex; align-items:center; gap:2px; }
+  /* dar: yalnızca simgeler */
+  body.slim .tab, body.slim .tab.pin { flex:0 0 100%; padding:0; margin:0; justify-content:center; gap:0; height:38px; }
+  body.slim .tab:not(.pin) span, body.slim .tab b, body.slim #space span, body.slim #plus::after, body.slim #foot .wide { display:none; }
+  body.slim .tab.pin::before { inset:1px 0; border-radius:9px; }
+  body.slim .tab.pin + :not(.pin) { margin-top:14px; }
+  body.slim .gc { height:8px; margin:8px 0 4px; padding:0; border-radius:4px; background:var(--g); font-size:0; }
+  body.slim .gc:hover { background:var(--g); filter:brightness(1.12); }
+  body.slim #space, body.slim #plus { padding:0; justify-content:center; }
+  body.slim #foot { padding:0 11px; }
+  /* levhanın içindeki görüntüler de yuvarlak köşeli */
+  body.side #snap img, body.side #empty div, body.side #peekveil, body.side #drop { border-radius:var(--round); }
+  body.side #divider { bottom:var(--edge); }
+  body.side #divider:not(:hover, .on)::after { background:none; }
 
   /* bağlantı önizleme (Alt+tık) */
-  #peekveil { position:fixed; inset:var(--top) 0 0 var(--left); z-index:3; background:rgba(12,11,14,.62); animation:fade .14s; }
+  #peekveil { position:fixed; inset:var(--top) var(--edge) var(--edge) var(--left); z-index:3; background:rgba(12,11,14,.62); animation:fade .14s; }
   #peek { position:fixed; z-index:3; display:flex; align-items:center; gap:4px; height:44px; padding:0 6px 0 16px; border-radius:14px; background:var(--menu); animation:pop .18s var(--out); }
   #peek div { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   #peek div span { color:var(--muted); margin-left:10px; font-size:12px; }
@@ -245,11 +276,11 @@
   #divider:hover::after, #divider.on::after { background:var(--accent); }
 
   /* bölünmüş ekranda sekme bekleyen taraf */
-  #empty { position:fixed; inset:var(--top) 0 0 var(--left); z-index:1; pointer-events:none; }
+  #empty { position:fixed; inset:var(--top) var(--edge) var(--edge) var(--left); z-index:1; pointer-events:none; }
   #empty div { position:absolute; display:grid; place-items:center; padding:20px; text-align:center; background:var(--page); color:var(--muted); font-size:15px; box-shadow:0 0 0 1px var(--line) inset; animation:fade .2s; }
 
   /* sekmeyi sürükleyip bırakma bölgesi */
-  #drop { position:fixed; inset:var(--top) 0 0 var(--left); background:rgba(23,22,26,.72); z-index:3; opacity:0; }
+  #drop { position:fixed; inset:var(--top) var(--edge) var(--edge) var(--left); background:rgba(23,22,26,.72); z-index:3; opacity:0; }
   #drop.in { opacity:1; transition:opacity .15s; }
   .zone { position:absolute; display:grid; place-items:center; border:12px solid transparent; background:rgba(68,66,74,.25) padding-box; color:var(--muted); font-size:16px; }
   /* sekmenin ineceği yer */
@@ -268,11 +299,12 @@
   #menu::-webkit-scrollbar { width:0; }
   @keyframes pop { from { opacity:0; transform:translateY(-6px); } }
   .quick { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
-  .quick button { display:grid; justify-items:center; gap:6px; padding:11px 4px 9px; border-radius:12px; background:var(--bar); font-size:12px; transition:background-color .12s, transform .12s var(--out); }
+  .quick button { display:grid; justify-items:center; gap:6px; padding:11px 4px 9px; border-radius:12px; background:var(--card); font-size:12px; transition:background-color .12s, transform .12s var(--out); }
   .quick button:hover { background:var(--raise); }
   .quick svg { color:var(--accent); width:18px; height:18px; }
-  .grp { margin-top:8px; padding:4px; border-radius:12px; background:var(--bar); }
-  .grp:first-child { margin-top:0; }
+  /* bölümler ince çizgiyle ayrılır */
+  .grp { margin-top:6px; padding-top:6px; border-top:1px solid #38363d; }
+  .grp:first-child { margin-top:0; padding-top:0; border-top:0; }
   .it { display:flex; align-items:center; gap:12px; width:100%; min-height:34px; padding:6px 10px; border-radius:9px; text-align:left; }
   .it:hover { background:var(--raise); }
   .it > svg { color:var(--muted); }
@@ -293,7 +325,7 @@
   .volbox input { width:100%; margin:10px 0 4px; accent-color:var(--accent); }
   .volbox input:disabled { opacity:.4; }
   .volbox div { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; }
-  .modes { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:8px; padding:4px; border-radius:12px; background:var(--bar); }
+  .modes { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:8px; padding:4px; border-radius:12px; background:var(--card); }
   .modes button { min-height:32px; border-radius:9px; font-size:13px; }
   .modes button:hover { background:var(--raise); }
   .modes button[aria-pressed=true] { background:var(--accent); color:#1b1a1d; font-weight:600; }
@@ -316,7 +348,7 @@
   #askhead img { width:40px; height:40px; border-radius:9px; flex:none; }
   #askbox h1 { margin:0; font:600 18px/1.3 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; overflow-wrap:anywhere; }
   #askbox p { margin:14px 0 0; color:var(--muted); }
-  #askbox ul { margin:10px 0 0; padding:10px 14px 10px 30px; overflow:auto; overflow-wrap:anywhere; border-radius:12px; background:var(--bar); line-height:1.7; }
+  #askbox ul { margin:10px 0 0; padding:10px 14px 10px 30px; overflow:auto; overflow-wrap:anywhere; border-radius:12px; background:var(--card); line-height:1.7; }
   #askbox footer { display:flex; justify-content:flex-end; gap:8px; margin-top:22px; }
   .btn { height:36px; padding:0 18px; border-radius:18px; background:var(--raise); font-weight:600; transition:background-color .12s, transform .12s var(--out); }
   .btn:active, .quick button:active { transform:scale(.96); }
@@ -332,10 +364,10 @@
 <body>
   <div id="chrome">
     <button id="logo" title="Menü" aria-label="Menü" aria-expanded="false"><img class="mark" src="assets/logo-64.png" alt=""></button>
-    <div id="col"></div>
     <button id="space" title="Çalışma alanları" aria-label="Çalışma alanları" aria-expanded="false" hidden><i class="dot"></i><span></span></button>
     <div id="tabs"><button id="plus" title="Yeni sekme (Ctrl+T)" aria-label="Yeni sekme"></button><div id="fill"></div></div>
     <div id="bar">
+      <button class="ic" id="fold"></button>
       <button class="ic" id="back" title="Geri (Alt+←)" aria-label="Geri"></button>
       <button class="ic" id="fwd" title="İleri (Alt+→)" aria-label="İleri"></button>
       <button class="ic" id="reload" title="Yenile (F5)" aria-label="Yenile"></button>
@@ -355,6 +387,7 @@
       <button class="ic" id="ext" title="Reklam engelleyici" aria-label="Reklam engelleyici" aria-expanded="false"></button>
       <button class="ic" id="lock" title="Kilitle" aria-label="Kilitle"></button>
     </div>
+    <div id="foot"></div>
     <div id="sub" hidden>
       <div id="bm"></div>
       <div id="find" hidden>
@@ -426,6 +459,7 @@
     box: svg('<path d="M2.500 3.500h11v3h-11zM3.500 6.500v6.500h9V6.500M6.500 9h3"/>'),
     flame: svg('<path d="M8 1.800c.4 2.400 4 4 4 7.500a4 4 0 0 1-8 .2c0-1.700 1-2.700 1.800-3.700.3 1.200.9 1.700 1.500 1.900C7 5.500 7 3.500 8 1.800z"/>'),
     panic: svg('<path d="M2 2l12 12M6.500 4.200A6.600 6.600 0 0 1 14 8a9 9 0 0 1-1.900 2.300M9.900 11.700A6.400 6.400 0 0 1 2 8a9 9 0 0 1 2.300-2.600M6.800 6.800a1.700 1.700 0 0 0 2.400 2.400"/>'),
+    side: svg('<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6.300 3v10"/>'),
     gear: svg('<path d="M2.5 4.5h6M12 4.5h1.5M2.5 11.5H4M7.5 11.5h6"/><circle cx="10.2" cy="4.5" r="1.7"/><circle cx="5.8" cy="11.5" r="1.7"/>'),
   };
   const GLOBE = svg('<circle cx="8" cy="8" r="5.7"/><path d="M2.3 8h11.4M8 2.3c-3.4 3.6-3.4 7.8 0 11.4M8 2.3c3.4 3.6 3.4 7.8 0 11.4"/>');
@@ -555,7 +589,7 @@
     m.textContent = '';
     m.style.width = '';
     expanded(owner);
-    Object.assign(m.style, owner.x != null ? { left: Math.max(8, Math.min(owner.x, innerWidth - 268)) + 'px', right: 'auto', top: owner.y + 'px', width: '260px' } : owner === 'logo' ? { left: '8px', right: 'auto', top: '44px' } : owner === 'site' ? { left: $('pill').getBoundingClientRect().left + 'px', right: 'auto', top: barH() - 2 + 'px' } : owner === 'space' ? { left: '8px', right: 'auto', top: $('space').getBoundingClientRect().bottom + 6 + 'px' } : { left: 'auto', right: '8px', top: barH() - 2 + 'px' });
+    Object.assign(m.style, owner.x != null ? { left: Math.max(8, Math.min(owner.x, innerWidth - 268)) + 'px', right: 'auto', top: owner.y + 'px', width: '260px' } : owner === 'logo' ? { left: '8px', right: 'auto', top: (cur.side ? 48 : 44) + 'px' } : owner === 'site' ? { left: $('pill').getBoundingClientRect().left + 'px', right: 'auto', top: barH() - 2 + 'px' } : owner === 'space' ? { left: '8px', right: 'auto', top: $('space').getBoundingClientRect().bottom + 4 + 'px' } : { left: 'auto', right: '8px', top: barH() - 2 + 'px' });
     fill(m);
     $('veil').hidden = false;
     popIn('menu');
@@ -633,8 +667,8 @@
         item(I.edit, tr('Sayfa araçları'), '›', toolMenu, true)),
       group(
         item(I.history, tr('Geçmiş'), k.history, () => vault.open('history')),
-        item(I.download, tr('İndirilenler'), k.downloads, () => vault.open('downloads')),
         item(ICONS.star, tr('Yer imleri'), k.bookmarks, () => vault.open('bookmarks')),
+        item(I.download, tr('İndirilenler'), k.downloads, () => vault.open('downloads')),
         item(I.rss, tr('RSS okuyucu'), '', () => vault.open('rss')),
         ...cur.feeds.slice(0, 1).map((f) => item(I.rss, tr('Bu sayfanın RSS akışını aç'), '', () => vault.feed(f.url))),
         item(I.puzzle, tr('Eklentiler'), '', () => vault.open('extensions')),
@@ -1039,7 +1073,7 @@
     name.oninput = save;
     colorRow(cols, g, save);
     form.onsubmit = (e) => { e.preventDefault(); closeMenu(); };
-    openMenu(cur.side ? { x: 236, y: Math.min(chip.getBoundingClientRect().top, innerHeight - 260) } : { x: chip.getBoundingClientRect().left, y: 44 }, (m) => m.append(form, group(
+    openMenu(cur.side ? { x: leftW() + 4, y: Math.min(chip.getBoundingClientRect().top, innerHeight - 260) } : { x: chip.getBoundingClientRect().left, y: 44 }, (m) => m.append(form, group(
       item(I.plus, tr('Grupta yeni sekme'), '', () => vault.groupDo('newtab', id)),
       item(I.split, tr('Grubu dağıt'), '', () => vault.groupDo('ungroup', id)),
       item(ICONS.fclose, tr('Gruptaki sekmeleri kapat'), '', () => vault.groupDo('close', id)))));
@@ -1056,7 +1090,7 @@
     clearTimeout(tipTimer);
     if (id === null) return tipOff();
     tipId = id;
-    tipTimer = setTimeout(() => { const n = document.querySelector(`.tab[data-id="${id}"]`); if (n && tipId === id) { tipOn = true; const r = n.getBoundingClientRect(); vault.tip(id, cur.side ? 238 : r.left, r.top); } }, tipOn ? 60 : 450);
+    tipTimer = setTimeout(() => { const n = document.querySelector(`.tab[data-id="${id}"]`); if (n && tipId === id) { tipOn = true; const r = n.getBoundingClientRect(); vault.tip(id, cur.side ? leftW() + 4 : r.left, r.top); } }, tipOn ? 60 : 450);
   });
   $('tabs').addEventListener('mouseleave', tipOff);
   $('tabs').addEventListener('mousedown', () => { const id = tipId; tipOff(); tipId = id; }); // tıklanan sekmede yeniden açılmasın
@@ -1125,7 +1159,7 @@
 
   // Yer imi/arama satırı: gösterecek bir şey yoksa yer kaplamaz
   let subOn = null;
-  const barH = () => (cur.side ? 46 : 88), topH = () => barH() + (subOn ? 32 : 0), leftW = () => (cur.side ? 232 : 0);
+  const barH = () => (cur.side ? 46 : 88), topH = () => barH() + (subOn ? 32 : 0), leftW = () => cur.left || 0;
   let topNow = 0;
   function drawSub() {
     const on = !$('find').hidden || (bmBar && $('bm').childElementCount > 0);
@@ -1168,12 +1202,13 @@
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
   const move = (n, frames, duration) => { if (!calm.matches) n.animate(frames, { duration, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
   // Şeritteki yeri. Kayma animasyonu sürerken görünen yerden farklıdır
-  const spot = (n) => (cur.side ? { left: $('tabs').getBoundingClientRect().top + n.offsetTop - $('tabs').scrollTop, width: n.offsetHeight } : { left: n.offsetLeft - $('tabs').scrollLeft, width: n.offsetWidth });
+  const place = (n) => ({ x: n.offsetLeft - $('tabs').scrollLeft, y: (cur.side ? $('tabs').getBoundingClientRect().top : 0) + n.offsetTop - $('tabs').scrollTop });
+  const spot = (n) => (cur.side ? { left: place(n).y, width: n.offsetHeight } : { left: place(n).x, width: n.offsetWidth });
   // Sırası değişen öğeler eski yerlerinden kayarak gelir
   function slide(change) {
-    const was = [...nodes.values()].map((n) => [n, n.getBoundingClientRect()[cur.side ? 'top' : 'left']]);
+    const was = [...nodes.values()].map((n) => [n, n.getBoundingClientRect()]);
     change();
-    for (const [n, x] of was) { const dx = x - spot(n).left; if (Math.abs(dx) > 1) move(n, [{ transform: `translate${cur.side ? 'Y' : 'X'}(${dx}px)` }, { transform: 'none' }], 200); }
+    for (const [n, r] of was) { const p = place(n), dx = r.left - p.x, dy = cur.side ? r.top - p.y : 0; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) move(n, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], 200); }
   }
   function tabNode(id) {
     const x = el('b'), n = el('div', 'tab nil', el('i'), el('span'), x);
@@ -1229,7 +1264,8 @@
   function drawChip(c, g, n) {
     c.className = 'gc';
     c.style.setProperty('--g', g.color);
-    c.textContent = g.closed ? (g.name ? g.name + ' ' : '') + n : g.name;
+    const name = g.name || (cur.side ? tr('Sekme grubu') : '');
+    c.textContent = g.closed ? (name ? name + ' ' : '') + n : name;
     c.title = g.closed ? tr('Grubu aç ({0} sekme)', n) : tr('Grubu daralt');
     c.setAttribute('aria-label', (g.name || tr('Sekme grubu')) + ', ' + c.title); c.setAttribute('aria-expanded', !g.closed);
   }
@@ -1243,8 +1279,8 @@
     }
     for (const [key, n] of nodes) if (!keys.has(key)) { nodes.delete(key); n.classList.remove('on'); n.classList.add('nil', 'bye'); setTimeout(() => n.remove(), 220); }
     const want = [...keys].map((k) => nodes.get(k)), here = want.filter((n) => n.isConnected), now = [...box.children].filter((n) => here.includes(n));
-    const place = () => { let at = box.firstChild; for (const n of want) { while (at.matches('.bye')) at = at.nextSibling; if (n === at) at = at.nextSibling; else box.insertBefore(n, at); } };
-    if (here.some((n, i) => n !== now[i])) slide(place); else place();
+    const lay = () => { let at = box.firstChild; for (const n of want) { while (at.matches('.bye')) at = at.nextSibling; if (n === at) at = at.nextSibling; else box.insertBefore(n, at); } };
+    if (here.some((n, i) => n !== now[i])) slide(lay); else lay();
     if (!first && here.length < want.length) box.offsetWidth; // yeni sekme sıfır genişlikten büyüsün
     for (const draw of draws) draw();
   }
@@ -1257,9 +1293,12 @@
     const sig = JSON.stringify(s);
     if (sig === lastSig) return;
     lastSig = sig;
-    if (s.side !== cur.side) for (const n of nodes.values()) n.style.transition = 'none'; // düzen değişirken sekmeler uçuşmasın
+    if (s.left !== cur.left) for (const n of nodes.values()) n.style.transition = 'none'; // düzen değişirken sekmeler uçuşmasın
     cur = s;
-    document.body.classList.toggle('side', s.side); document.body.classList.toggle('spaces', s.spacesOn);
+    document.body.classList.toggle('side', s.side); document.body.classList.toggle('slim', s.side && s.slim); document.body.classList.toggle('spaces', s.spacesOn);
+    document.documentElement.style.setProperty('--left', s.left + 'px'); document.documentElement.style.setProperty('--tone', s.tone);
+    $('fold').title = s.slim ? tr('Yan çubuğu genişlet') : tr('Yan çubuğu daralt'); $('fold').setAttribute('aria-label', $('fold').title);
+    $('space').title = s.slim ? areaName(s.spaces.find((y) => y.id === s.space)) : tr('Çalışma alanları');
     setTimeout(() => { for (const n of nodes.values()) n.style.transition = ''; });
     $('space').hidden = !s.spacesOn;
     if (s.spacesOn) { const x = s.spaces.find((y) => y.id === s.space); $('space').firstChild.style.setProperty('--g', x.color); $('space').lastChild.textContent = s.side || s.spaces.length > 1 || x.name ? areaName(x) : ''; }
@@ -1336,6 +1375,9 @@
     el.onpointerup = el.onpointercancel = () => { if (down) { down = false; vault.winDrag('end'); } };
     el.ondblclick = () => vault.toggleMax();
   }
+  $('fold').innerHTML = I.side;
+  $('fold').onclick = () => vault.fold();
+  $('foot').append(...[[I.gear, tr('Ayarlar'), 'general', ''], [I.history, tr('Geçmiş'), 'history', 'wide'], [ICONS.star, tr('Yer imleri'), 'bookmarks', 'wide'], [I.download, tr('İndirilenler'), 'downloads', 'wide']].map(([icon, name, page, cls]) => iconBtn(icon, name, () => vault.open(page), cls)));
   $('plus').innerHTML = I.plus;
   $('plus').onclick = () => vault.newTab();
   wireFill($('fill'));
@@ -1361,7 +1403,9 @@
     for (const t of els) t.classList.toggle('join', joinId !== null && t === on);
     return joinId !== null;
   }
-  function moveTab(x) {
+  // Kutu biçimindeki sabit sekmelerde aynı sıradakiler yatay konuma göre ayrılır
+  const after = (t, x, along) => { const q = spot(t); return cur.side && t.matches('.pin') ? along < q.left || (along < q.left + q.width && place(t).x + t.offsetWidth / 2 > x) : q.left + q.width / 2 > along; };
+  function moveTab(x, across) {
     const box = $('tabs'), r = box.getBoundingClientRect();
     if (cur.side) { if (x < r.top + 30) box.scrollTop -= 12; else if (x > r.bottom - 40) box.scrollTop += 12; }
     else if (x < r.left + 30) box.scrollLeft -= 20; else if (x > r.right - 100) box.scrollLeft += 20;
@@ -1369,7 +1413,7 @@
     if (!el) return;
     // Yan yana açık sekmelerden biri sürüklenince ötekiler de gelir; başka sekme aralarına giremez
     const both = el.matches(PAIR) ? [...box.querySelectorAll(PAIR)] : [el];
-    const next = tabEls().find((t) => { const q = spot(t); return !both.includes(t) && !t.matches('.pm, .pr, .nil') && q.left + q.width / 2 > x; }) || $('plus');
+    const next = tabEls().find((t) => !both.includes(t) && !t.matches('.pm, .pr, .nil') && after(t, across, x)) || $('plus');
     if (both.at(-1).nextSibling !== next) slide(() => { for (const t of both) box.insertBefore(t, next); });
   }
   // Bölmelerin yeri: main.js'teki LAYOUTS ile aynı
@@ -1427,7 +1471,7 @@
     e.dataTransfer.dropEffect = 'move';
     showDrop(!inStrip(e));
     const along = cur.side ? e.clientY : e.clientX;
-    if (inStrip(e)) { aimAt(null); if (!joinAt(along)) moveTab(along); return; }
+    if (inStrip(e)) { aimAt(null); if (!joinAt(along)) moveTab(along, e.clientX); return; }
     joinAt(-1);
     aimAt(e.target.drop ? e.target : null);
   });
@@ -1441,7 +1485,7 @@
   });
 
   // ---- Bölme oranı ayracı (min %20, en çok %80) ----
-  const areaW = () => innerWidth - leftW();
+  const areaW = () => innerWidth - leftW() - (cur.side ? 8 : 0); // main.js'teki EDGE
   function placeDivider(on) {
     const free = on ? RECTS[cur.kind](ratio).filter((_, i) => !cur.split[i]) : [];
     $('empty').hidden = !free.length;

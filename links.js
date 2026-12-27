@@ -84,6 +84,27 @@ function lookalike(host, known = []) {
   return '';
 }
 
+// ---------- arama ----------
+// Adres çubuğunun kullandığı arama motorları
+const ENGINES = {
+  google: { name: 'Google', home: 'https://www.google.com/', find: 'https://www.google.com/search?q=%s' },
+  duckduckgo: { name: 'DuckDuckGo', home: 'https://duckduckgo.com/', find: 'https://duckduckgo.com/?q=%s' },
+  bing: { name: 'Bing', home: 'https://www.bing.com/', find: 'https://www.bing.com/search?q=%s' },
+  brave: { name: 'Brave Search', home: 'https://search.brave.com/', find: 'https://search.brave.com/search?q=%s' },
+};
+
+// ---------- yer imi aktarma ----------
+// Chrome, Edge ve Brave'in "Bookmarks" dosyası (JSON). Yer imi, içinde durduğu klasörün adını alır; en üstteki klasörler çubuk sayılır
+function chromeMarks(json) {
+  const out = [];
+  const walk = (n, folder, top) => {
+    if (n?.type === 'url' && /^https?:/i.test(n.url)) out.push({ url: n.url, title: String(n.name || ''), folder, t: Math.round(Number(n.date_added) / 1000 - 11644473600000) || 0 }); // 1601'den beri geçen mikrosaniye
+    else for (const x of Array.isArray(n?.children) ? n.children : []) walk(x, top ? '' : String(n.name || ''), false);
+  };
+  for (const root of Object.values(json?.roots || {})) walk(root, '', true);
+  return out;
+}
+
 // ---------- arama kısayolları ----------
 const BANGS = {
   g: 'https://www.google.com/search?q=%s', gi: 'https://www.google.com/search?udm=2&q=%s', yt: 'https://www.youtube.com/results?search_query=%s', w: 'https://tr.wikipedia.org/w/index.php?search=%s', wen: 'https://en.wikipedia.org/w/index.php?search=%s',
@@ -111,4 +132,4 @@ function pac(rules) {
   return `function FindProxyForURL(u, host) { host = host.toLowerCase(); var l = ${JSON.stringify(list)}; for (var i = 0; i < l.length; i++) if (host === l[i][0] || host.slice(-l[i][0].length - 1) === '.' + l[i][0]) return l[i][1]; return 'DIRECT'; }`;
 }
 
-module.exports = { clean, cleanText, unwrap, isShort, isLocal, lookalike, BANGS, bang, proxyRule, pac, under };
+module.exports = { clean, cleanText, unwrap, isShort, isLocal, lookalike, BANGS, bang, ENGINES, chromeMarks, proxyRule, pac, under };

@@ -211,6 +211,7 @@ if (location.protocol === 'file:') {
       bm: send('app:bm'),
       onBmEdit: on('app:bm-edit'),
       open: send('app:open'),
+      fold: send('app:fold'),
       find: send('app:find'),
       findStop: send('app:findstop'),
       adblockGet: () => ipcRenderer.invoke('adblock:get'),

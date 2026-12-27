@@ -36,18 +36,18 @@ Aegis is a Chromium-based web browser for Windows. It opens with a password. It 
 - Asks first on reported scam sites, on addresses made to look like known names, and on sites without HTTPS. The check runs on your computer. The addresses you visit are not sent to anyone.
 - Removes trackers from links (utm, fbclid, igsh), skips redirect addresses such as t.co, and rejects cookie banners for you.
 - Forgetting tab: its cookies stay in memory only and are gone when the tab closes.
-- The window doesn't show up in screenshots or screen sharing. To take a screenshot yourself, turn this off in Settings > Security.
+- The window doesn't show up in screenshots or screen sharing. To take a screenshot yourself, turn this off in Settings > Privacy.
 - Optional: encrypted DNS, a proxy or Tor for a single site, fingerprint protection, a local network shield, burning a site, and a panic button.
 
 **Tabs**
 
 - Opens up to four pages side by side: drag a tab over the page and drop it on one of the layouts that appear.
-- Tabs sit on top or on the side and can be split into spaces. Tabs you haven't looked at for long move to an archive.
+- Tabs sit on top, on the side or in a narrow strip, and can be split into spaces. On the side, the frame takes a little of the open space's color. Tabs you haven't looked at for long move to an archive.
 - Alt+click a link to preview the page without opening it.
 - A half-filled form comes back even if the tab crashes or closes. Password and card fields are never saved.
 - Groups and pins tabs, and shows a preview when you hover over one.
 - Picks up where you left off. Tabs you aren't using go to sleep and free up memory.
-- A new tab opens either Google or Aegis's own page. The roses above are on Aegis's page, which you can choose in Settings > General. Their colors change with the hour and the season.
+- A new tab opens either your search engine (Google, DuckDuckGo, Brave Search or Bing) or Aegis's own page. The roses above are on Aegis's page, which you can choose in Settings > General. Their colors change with the hour and the season.
 
 **Also included**
 
@@ -56,7 +56,7 @@ Aegis is a Chromium-based web browser for Windows. It opens with a password. It 
 - Page tools: hide an element, take a full page screenshot, float a video, copy clean text, and get told when a part you picked on a page changes.
 - A site panel: a site's permissions, cookies, sound, JavaScript and blocking behind one button in the address bar.
 - A task manager that shows how much memory and CPU each tab uses.
-- An encrypted backup of bookmarks, history and settings.
+- An encrypted backup of bookmarks, history and settings. It also imports bookmarks from Chrome, Edge and Brave.
 - A cookie editor, and a volume booster that takes a tab up to 600%. Turn them on in Settings > Extensions.
 - An RSS reader.
 - Extensions from the Chrome Web Store.

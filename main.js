@@ -20,11 +20,13 @@ const translate = require('./translate.js');
 process.on('unhandledRejection', (e) => { if (!/Script failed to execute/.test(String(e))) console.error(e); });
 
 const IDLE_MINS = [5, 15, 30, 60]; // seçilebilen otomatik kilit süreleri
-const BAR_H = 88, SUB_H = 32, SIDE_W = 232; // app.html üst kısım: 42 sekme şeridi + 46 araç çubuğu; yer imi/arama satırı açıksa +32. Sekmeler yandaysa üstte yalnızca araç çubuğu (46), solda SIDE_W
+const BAR_H = 88, SUB_H = 32;   // app.html üst kısım: 42 sekme şeridi + 46 araç çubuğu; yer imi/arama satırı açıksa +32. Sekmeler yandaysa üstte yalnızca araç çubuğu (46)
+const SIDE_W = 240, SLIM_W = 56, EDGE = 8, ROUND = 10; // yan çubuk (geniş, dar); sekmeler yandayken sayfanın sağında ve altında kalan pay, köşe yuvarlaklığı
+const sideW = () => (!settings.tabSide ? 0 : settings.sideSlim ? SLIM_W : SIDE_W);
 const GAP = 6;                  // bölünmüş ekranda ayraç kalınlığı (app.html'deki #divider ile aynı)
 const PARTITION = 'persist:vault';
-const HOME = 'https://www.google.com/';
-const PAGES = ['general', 'address', 'performance', 'security', 'history', 'bookmarks', 'downloads', 'extensions', 'rss', 'adblock', 'password', 'about', 'tabs', 'sites', 'keys', 'tasks', 'archive', 'watch'];
+const engine = () => links.ENGINES[settings.engine];
+const PAGES = ['general', 'address', 'performance', 'security', 'history', 'bookmarks', 'downloads', 'extensions', 'rss', 'adblock', 'password', 'about', 'look', 'privacy', 'backup', 'welcome', 'tabs', 'sites', 'keys', 'tasks', 'archive', 'watch'];
 const OVERLAYS = ['drag', 'menu', 'resize', 'ask', 'cmd', 'peek'];
 const DARK = '#17161a';          // app.html'deki --page
 const PANEL = path.join(__dirname, 'panel.html');
@@ -226,7 +228,7 @@ async function dropTemps() {
   }
 }
 function newTemp() {
-  const t = createTab(HOME, { temp: tempId() });
+  const t = createTab(engine().home, { temp: tempId() });
   t.view.webContents.once('did-finish-load', () => { if (t.id === activeId && !win.isFullScreen()) { win.webContents.focus(); win.webContents.send('app:focus-url'); } });
   return t;
 }
@@ -268,10 +270,11 @@ const LANGS = { tr: {}, en: require('./lang.js').en };
 const DEFAULTS = { lang: 'tr', adblock: true, adLevel: 'tracking', adOff: [], adFilters: '', startPage: false, bmBar: true, idleMin: 5, sleepMin: 15, sleepPinned: false, lazyTabs: true, fullUrl: false, urlComplete: true, volOn: false, volSites: {}, feeds: [], noCookies3p: false, noReferrer: true, lockClean: true, noJit: false, noWebgl: false, noWebgpu: false, smoothScroll: true, noWebrtc: false, gpc: false, lockQuitMin: 60, noHist: false, clearOnClose: false, cookieRules: {},
   theme: 'system', startArt: 'live', appIcon: 'logo', sealed: false, underline: false, dlDir: '', dlAsk: false, dlDelete: false, tabSwitch: false, extNext: false, tabMru: false, tabPreview: true, tabGroup: true, askClose: false, cookieOn: false, ownPins: ['ad', 'vol', 'cookie'], pinnedExts: [], histDays: 0, histLast: 0, histAll: false,
   siteWarn: true, httpWarn: true, cleanLinks: true, unwrap: true, noBanner: true, noAutoplay: true, lanShield: false, noFinger: false, noCapture: true, doh: '', dohUrl: '', siteOpts: {},
-  autoPip: true, tabSide: false, spacesOn: true, spaces: [{ id: 1, name: '', color: '#ffe01b' }], archiveDays: 30, memLimit: 0, bangs: {}, keys: {}, burnOn: false, panicOn: false, watchOn: true, watches: [] };
+  autoPip: true, tabSide: false, sideSlim: false, tint: true, engine: 'google', spacesOn: true, spaces: [{ id: 1, name: '', color: '#ffe01b' }], archiveDays: 30, memLimit: 0, bangs: {}, keys: {}, burnOn: false, panicOn: false, watchOn: true, watches: [] };
 let subOpen = false;              // yer imi/arama satırı görünüyor mu (app.html bildirir)
 let icons = {};                   // site -> simge; yalnızca geçmişteki siteler
 let after = resumed && { ...DEFAULTS, ...resumed.after }; // kilitliyken gereken ayarlar (ötekiler kilitlenince unutulur)
+let greet = false;                // ilk şifre az önce oluşturuldu: sekmeler yerine karşılama açılır
 let fresh = !resumed;             // bu açılışta kilit henüz hiç açılmadı
 let opened = false;               // site verisinin oturumu bu süreçte açıldı; ondan önce Partitions/vault'a dokunulmaz
 let packKey = null;               // kilitliyken bellekteki tek anahtar: yalnızca site arşivini şifreler
@@ -577,6 +580,7 @@ function restore(snap) {
 }
 
 // ---------- adres çubuğu girdisi ----------
+const searchUrl = (s) => engine().find.replace('%s', () => encodeURIComponent(s));
 function toUrl(s) {
   s = String(s || '').trim();
   if (/^https?:\/\//i.test(s)) return s;
@@ -589,7 +593,7 @@ function toUrl(s) {
       if (/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(host)) return 'https://' + s;
     } catch {}
   }
-  return 'https://www.google.com/search?q=' + encodeURIComponent(s);
+  return searchUrl(s);
 }
 
 // Favikonları kasa oturumundan çekip data: URL olarak arayüze veriyoruz; arayüz ağa çıkmıyor.
@@ -609,8 +613,8 @@ async function favData(u, init, s = ses()) {
 
 // ---------- yerleşim ----------
 function area() {
-  const [w, h] = win.getContentSize(), full = win.isFullScreen(), y = full ? 0 : (settings.tabSide ? BAR_H - 42 : BAR_H) + (subOpen ? SUB_H : 0), x = settings.tabSide && !full ? SIDE_W : 0;
-  return { x, y, w: Math.max(0, w - x), h: Math.max(0, h - y) };
+  const [w, h] = win.getContentSize(), full = win.isFullScreen(), y = full ? 0 : (settings.tabSide ? BAR_H - 42 : BAR_H) + (subOpen ? SUB_H : 0), x = full ? 0 : sideW(), edge = settings.tabSide && !full ? EDGE : 0;
+  return { x, y, w: Math.max(0, w - x - edge), h: Math.max(0, h - y - edge) };
 }
 // Önizleme kutusu: üstündeki 48 piksellik başlığı app.html çizer
 function peekBox() {
@@ -634,7 +638,7 @@ function layout() {
   for (const t of tabs) {
     const b = shown.get(t.id);
     t.view.setVisible(!!b);
-    if (b) { t.view.setBounds(b); wake(t); t.seen = Date.now(); }
+    if (b) { t.view.setBounds(b); t.view.setBorderRadius(settings.tabSide && !full && !win.isFullScreen() ? ROUND : 0); wake(t); t.seen = Date.now(); }
   }
 }
 
@@ -657,11 +661,12 @@ function pushStateNow() {
   const a = active();
   const wc = a?.view.webContents;
   const url = a && !a.internal ? urlOf(a) : '';
+  if (toned !== tone()) applySide();
   win.webContents.send('app:state', {
     tabs: here().map((t) => ({ id: t.id, temp: !!t.temp, title: t.title, url: t.internal ? '' : urlOf(t), asleep: !!t.asleep, favicon: t.favicon, loading: t.loading,
       pinned: t.pinned, audible: t.view.webContents.isCurrentlyAudible(), muted: t.view.webContents.isAudioMuted(), vol: t.vol || null, group: t.group || null })),
     groups: [...groups].filter(([id]) => here().some((t) => t.group === id)).map(([id, g]) => ({ id, ...g })),
-    side: settings.tabSide, spacesOn: settings.spacesOn, spaces: settings.spaces.map((x) => ({ ...x, n: tabs.filter((t) => t.space === x.id).length })), space,
+    side: settings.tabSide, slim: settings.sideSlim, left: sideW(), tone: toned, spacesOn: settings.spacesOn, spaces: settings.spaces.map((x) => ({ ...x, n: tabs.filter((t) => t.space === x.id).length })), space,
     peek: peek && { title: peek.title, url: urlOf(peek), loading: peek.loading, box: peekBox() }, keys: keyLabels(), clean: settings.cleanLinks ? links.clean(url) : url, news: settings.watches.filter((x) => x.changed).length,
     burnOn: settings.burnOn, panicOn: settings.panicOn, kind, rects: split ? LAYOUTS[kind](ratio) : [], temp: !!a?.temp,
     tabGroup: settings.tabGroup, tabPreview: settings.tabPreview, cookieOn: settings.cookieOn, ownPins: settings.ownPins,
@@ -904,7 +909,7 @@ function goSpace(id) {
   if (id === space || !settings.spaces.some((x) => x.id === id)) return;
   const t = tab(lastIn.get(id)), next = t?.space === id ? t : tabs.find((x) => x.space === id);
   if (next) return activate(next.id);
-  createTab(...(settings.startPage ? [null, { page: 'start', space: id }] : [HOME, { space: id }]));
+  createTab(...(settings.startPage ? [null, { page: 'start', space: id }] : [engine().home, { space: id }]));
 }
 function spaceDo(op, id, a) {
   const list = settings.spaces, x = list.find((y) => y.id === id);
@@ -1023,7 +1028,7 @@ function createTab(url, opts = {}) {
       items.push({ label: tr('Sözlüğe ekle'), click: () => wc.session.addWordToSpellCheckerDictionary(p.misspelledWord) }, { type: 'separator' });
     }
     const sel = p.selectionText.trim();
-    if (sel) items.push({ label: tr('Google\'da ara: "{0}"', (sel.length > 30 ? sel.slice(0, 30) + '…' : sel).replace(/&/g, '&&')), click: () => createTab('https://www.google.com/search?q=' + encodeURIComponent(sel), { temp: t.temp }) });
+    if (sel) items.push({ label: tr('Ara: "{0}"', (sel.length > 30 ? sel.slice(0, 30) + '…' : sel).replace(/&/g, '&&')), click: () => createTab(searchUrl(sel), { temp: t.temp }) });
     if (sel && !t.internal) items.push({ label: tr('Temiz kopyala'), click: () => cleanCopy(t) });
     if (p.isEditable) items.push({ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }, { type: 'separator' });
     else if (p.selectionText) items.push({ role: 'copy' }, { type: 'separator' });
@@ -1097,7 +1102,7 @@ function createTab(url, opts = {}) {
 
 // Yeni sekme: ayara göre Google ya da Aegis başlangıç sayfası (imleç adres çubuğunda)
 function newTab() {
-  if (!settings.startPage) return createTab(HOME);
+  if (!settings.startPage) return createTab(engine().home);
   const t = createTab(null, { page: 'start' });
   // Sayfa yüklenirken odağı geri alır; bu yüzden odak yükleme bitince verilir
   t.view.webContents.once('did-finish-load', () => {
@@ -1630,7 +1635,7 @@ function goTo(input) {
   if (!a || (a.internal && !isStart(a))) createTab(toUrl(input));
   else a.view.webContents.loadURL(toUrl(input));
 }
-const PAGE_NAMES = { general: 'Genel', address: 'Adres çubuğu', performance: 'Performans', tabs: 'Sekmeler', security: 'Güvenlik', sites: 'Site verileri', password: 'Şifre', adblock: 'Reklam engelleyici', extensions: 'Eklentiler', keys: 'Kısayollar', tasks: 'Görev yöneticisi', archive: 'Sekme arşivi', watch: 'Sayfa takibi', rss: 'RSS okuyucu', about: 'Aegis hakkında' };
+const PAGE_NAMES = { general: 'Genel', look: 'Görünüm', address: 'Arama ve adres', performance: 'Performans', tabs: 'Sekmeler', privacy: 'Gizlilik', security: 'Güvenlik', sites: 'Site kuralları', password: 'Kilit ve şifre', backup: 'Yedek ve aktarma', adblock: 'Reklam engelleyici', extensions: 'Eklentiler', keys: 'Kısayollar', tasks: 'Görev yöneticisi', archive: 'Sekme arşivi', watch: 'Sayfa takibi', rss: 'RSS okuyucu', about: 'Aegis hakkında' };
 function search(q) {
   const words = fold(String(q || '').slice(0, 200)).split(/\s+/).filter(Boolean), labels = keyLabels(), hit = (...x) => { const t = fold(x.join(' ')); return words.every((w) => t.includes(w)); };
   const open = tabs.filter((t) => t.space && t.id !== activeId && hit(t.title, plainUrl(urlOf(t)))).sort((a, b) => (b.used || 0) - (a.used || 0)).slice(0, 6)
@@ -1918,7 +1923,8 @@ function unlock(how) {
     if (settings.adFilters) await initAdblock(); // kendi filtrelerin şifreli dosyada: ancak şimdi okunabildi
     await loadExtensions();
     if (!unlocked || n !== unlockSeq) return;
-    restore(snap); fillIcons(); openWaiting();
+    if (greet) { greet = false; createTab(null, { page: 'welcome' }); } else restore(snap);
+    fillIcons(); openWaiting();
     if (how === 'bad') ask({ title: tr('Site verisi okunamadı'), note: tr('Dosya bozulmuş. Sitelere yeniden giriş yapman gerekebilir.'), yes: tr('Tamam'), now: true, only: true });
     if (how === 'left' && settings.sealed) ask({ title: tr('Site verisi geçen sefer şifrelenemedi'), note: tr('Bilgisayar birden kapanmış olabilir. Aegis kilitlenince ya da kapanınca yeniden şifrelenecek.'), yes: tr('Tamam'), now: true, only: true });
     if (how === 'ok' && !settings.sealed) { settings.sealed = true; persist('settings'); }
@@ -2211,9 +2217,10 @@ const CHECKS = {
   lazyTabs: (v) => typeof v === 'boolean',
   fullUrl: (v) => typeof v === 'boolean',
   urlComplete: (v) => typeof v === 'boolean',
-  ...Object.fromEntries(['noWebrtc', 'gpc', 'noHist', 'clearOnClose', 'underline', 'dlAsk', 'dlDelete', 'tabSwitch', 'extNext', 'tabMru', 'tabPreview', 'tabGroup', 'askClose', 'cookieOn', 'noCookies3p', 'noReferrer', 'lockClean', 'siteWarn', 'httpWarn', 'cleanLinks', 'unwrap', 'noBanner', 'noAutoplay', 'lanShield', 'noFinger', 'noCapture', 'autoPip', 'tabSide', 'spacesOn', 'burnOn', 'panicOn', 'watchOn', ...STRICT].map((k) => [k, (v) => typeof v === 'boolean'])),
+  ...Object.fromEntries(['noWebrtc', 'gpc', 'noHist', 'clearOnClose', 'underline', 'dlAsk', 'dlDelete', 'tabSwitch', 'extNext', 'tabMru', 'tabPreview', 'tabGroup', 'askClose', 'cookieOn', 'noCookies3p', 'noReferrer', 'lockClean', 'siteWarn', 'httpWarn', 'cleanLinks', 'unwrap', 'noBanner', 'noAutoplay', 'lanShield', 'noFinger', 'noCapture', 'autoPip', 'tabSide', 'sideSlim', 'tint', 'spacesOn', 'burnOn', 'panicOn', 'watchOn', ...STRICT].map((k) => [k, (v) => typeof v === 'boolean'])),
   volOn: (v) => typeof v === 'boolean',
   lockQuitMin: (v) => [0, 15, 30, 60, 180].includes(v),
+  engine: (v) => Object.hasOwn(links.ENGINES, v),
   theme: (v) => ['system', 'light', 'dark'].includes(v),
   startArt: (v) => ['live', 'still', 'off'].includes(v),
   appIcon: (v) => MARKS.includes(v),
@@ -2259,9 +2266,17 @@ const artOf = () => settings.startArt === 'off' ? null : { live: settings.startA
 const needRestart = () => STRICT.some((k) => settings[k] !== boot[k]);
 const applyCapture = () => { for (const w of BrowserWindow.getAllWindows()) w.setContentProtection(settings.noCapture); };
 // Sekmeler yandayken pencere düğmeleri araç çubuğunun üstünde durur
+// Çerçevenin rengi: koyu gri, açık çalışma alanının renginden biraz alır
+const TONE = [32, 31, 35];
+function tone() {
+  const c = settings.tint && settings.spacesOn && settings.spaces.find((x) => x.id === space)?.color, k = c === COLORS[0] ? 0.03 : 0.08; // sarının fazlası zeytin yeşiline döner
+  return '#' + TONE.map((v, i) => Math.round(c ? v * (1 - k) + parseInt(c.slice(1 + i * 2, 3 + i * 2), 16) * k : v).toString(16).padStart(2, '0')).join('');
+}
+let toned = '';
 function applySide() {
   if (win.isDestroyed()) return;
-  win.setTitleBarOverlay({ color: settings.tabSide ? '#2c2b30' : '#1b1a1d', symbolColor: '#f3f1f4', height: settings.tabSide ? 45 : 41 });
+  toned = tone();
+  win.setTitleBarOverlay({ color: settings.tabSide ? toned : '#1b1a1d', symbolColor: '#f3f1f4', height: settings.tabSide ? 45 : 41 });
   layout();
 }
 
@@ -2292,9 +2307,8 @@ function takeBackup(f, pw) {
   try { b = JSON.parse(zlib.gunzipSync(open(wrapKey(String(pw), f.subarray(4, 20)), f.subarray(20), 'backup'))); } catch { return { error: tr('Şifre yanlış ya da dosya bozuk') }; }
   const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : ''), icon = (x) => (/^data:image\//.test(str(x, 100000)) ? x : '');
   const rows = (l) => (Array.isArray(l) ? l.filter((x) => isWeb(x?.url) && Number.isFinite(x.t)).map((x) => ({ url: x.url, title: str(x.title, 300), t: x.t, icon: icon(x.icon), folder: str(x.folder, 60) })) : []);
-  const have = new Set(bookmarks.map((x) => x.url)), times = new Set(bookmarks.map((x) => x.t)), seen = new Set(history.map((x) => x.t + x.url));
-  // Yer iminin zamanı aynı zamanda kimliğidir: çakışmamalı
-  bookmarks.push(...rows(b.bookmarks).filter((x) => !have.has(x.url)).map(({ folder, ...x }) => { while (times.has(x.t)) x.t++; times.add(x.t); return folder ? { ...x, folder } : x; }));
+  const seen = new Set(history.map((x) => x.t + x.url));
+  addMarks(rows(b.bookmarks));
   if (!settings.noHist) history = [...history, ...rows(b.history).filter((x) => !seen.has(x.t + x.url)).map(({ url, title, t }) => ({ url, title, t }))].sort((x, y) => y.t - x.t).slice(0, 5000);
   const kept = new Set(archive.map((x) => x.url));
   archive.push(...rows([...(b.tabs || []), ...(b.archive || [])]).filter((x) => !kept.has(x.url) && kept.add(x.url)).map(({ folder, ...x }) => x));
@@ -2308,6 +2322,30 @@ function takeBackup(f, pw) {
   buildKeys(); applyDns(); applyProxy(); applyCapture(); applySide(); applyMark(); resetIdle(); loadDanger(); initAdblock();
   setTimeout(reloadUI, 1500);
   return { ok: tr('Yedek geri yüklendi') };
+}
+// ---------- başka tarayıcıdan yer imi ----------
+const BROWSERS = { chrome: ['Chrome', 'Google/Chrome'], edge: ['Edge', 'Microsoft/Edge'], brave: ['Brave', 'BraveSoftware/Brave-Browser'] };
+// En son kullanılan profilin yer imi dosyası; yoksa ''
+function marksFile(id) {
+  const dir = path.join(process.env.LOCALAPPDATA || '', BROWSERS[id][1], 'User Data');
+  let last = 'Default';
+  try { last = JSON.parse(fs.readFileSync(path.join(dir, 'Local State'), 'utf8')).profile.last_used || last; } catch { /* tek profil */ }
+  return [last, 'Default'].map((p) => path.join(dir, path.basename(p), 'Bookmarks')).find((f) => fs.existsSync(f)) || '';
+}
+const importList = () => Object.keys(BROWSERS).filter(marksFile).map((id) => ({ id, name: BROWSERS[id][0] }));
+function importMarks(id) {
+  if (!Object.hasOwn(BROWSERS, id)) return null;
+  let list;
+  try { list = links.chromeMarks(JSON.parse(fs.readFileSync(marksFile(id), 'utf8'))); } catch { return null; }
+  const n = addMarks(list.filter((x) => isWeb(x.url)).map((x) => ({ ...x, title: x.title.slice(0, 300), folder: x.folder.slice(0, 60), icon: '' }))); // simge boş: yüzlerce siteye kendiliğinden istek gitmesin
+  persist('bookmarks'); pushState();
+  return n;
+}
+// Zaten kayıtlı adresler atlanır. Yer iminin zamanı aynı zamanda kimliğidir: çakışmamalı
+function addMarks(list) {
+  const have = new Set(bookmarks.map((x) => x.url)), times = new Set(bookmarks.map((x) => x.t)), add = list.filter((x) => !have.has(x.url) && have.add(x.url));
+  bookmarks.push(...add.map(({ folder, ...x }) => { while (times.has(x.t)) x.t++; times.add(x.t); return folder ? { ...x, folder } : x; }));
+  return add.length;
 }
 async function setSetting({ k, v } = {}) {
   if (!Object.hasOwn(CHECKS, k) || !CHECKS[k](v)) return null;
@@ -2328,7 +2366,7 @@ async function setSetting({ k, v } = {}) {
   if (k === 'siteOpts') applyProxy();
   if (k === 'noCapture') applyCapture();
   if (k === 'siteWarn') loadDanger();
-  if (k === 'tabSide') applySide();
+  if (k === 'tabSide' || k === 'sideSlim') applySide();
   if (k === 'spacesOn' && !v) flatSpaces();
   if (k === 'memLimit') sleepTabs();
   if (k === 'archiveDays') archiveOld();
@@ -2478,7 +2516,7 @@ async function removeExt(id) {
 const byWc = (wc) => tabs.find((t) => t.view.webContents === wc);
 
 function initExtensions() {
-  const open = (url, active) => createTab(/^(https?|chrome-extension):/i.test(url) ? url : HOME, { activate: active });
+  const open = (url, active) => createTab(/^(https?|chrome-extension):/i.test(url) ? url : engine().home, { activate: active });
   exts = new ElectronChromeExtensions({
     session: ses(),
     createTab: async (d) => [open(d.url, d.active !== false).view.webContents, win],
@@ -2663,6 +2701,7 @@ app.whenReady().then(() => {
     const key = crypto.randomBytes(32);
     saveVault({ ...newRecord(pw, key), alt: randomRecord() });
     usedAlt = false;
+    greet = true;
     return enter(key);
   }));
 
@@ -2775,6 +2814,7 @@ app.whenReady().then(() => {
     return out;
   });
   ui('app:open', openInternal);
+  ui('app:fold', () => setSetting({ k: 'sideSlim', v: !settings.sideSlim }));
   ui('app:feed', (url) => { if (isWeb(url)) createTab(url); });
   ui('app:find', (text, forward, next) => find(String(text || ''), forward, next));
   ui('app:findstop', () => { const a = active(); if (a) { a.view.webContents.stopFindInPage('clearSelection'); a.view.webContents.focus(); } });
@@ -2820,6 +2860,10 @@ app.whenReady().then(() => {
       case 'start': return startData();
       case 'startIcons': return startIcons();
       case 'startArt': return artOf();
+      case 'imports': return importList();
+      case 'import': return importMarks(a);
+      case 'space': return settings.spaces.find((x) => x.id === space);
+      case 'spaceColor': spaceDo('save', space, { name: settings.spaces.find((x) => x.id === space).name, color: a }); return true;
       case 'go': if (typeof a === 'string' && a.trim()) e.sender.loadURL(toUrl(a)); return true;
       case 'set': return setSetting(a);
       case 'password': return setPassword('main', a);

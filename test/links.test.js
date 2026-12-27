@@ -48,3 +48,11 @@ test('proxy kuralı', () => {
   const find = new Function(L.pac({ 'ornek.com': 'http://p:1', 'onion': 'socks5://127.0.0.1:9050', 'x.ornek.com': 'http://q:2' }) + ';return FindProxyForURL')();
   assert.deepEqual(['ornek.com', 'a.ornek.com', 'b.x.ornek.com', 'kotuornek.com', 'abc.onion'].map((h) => find('', h)), ['PROXY p:1', 'PROXY p:1', 'PROXY q:2', 'DIRECT', 'SOCKS5 127.0.0.1:9050']);
 });
+
+test('Chrome yer imleri', () => {
+  const url = (name, u) => ({ type: 'url', name, url: u, date_added: '13300000000000000' });
+  const got = L.chromeMarks({ roots: { bookmark_bar: { type: 'folder', name: 'Bar', children: [url('a', 'https://a.com/'), { type: 'folder', name: 'Okul', children: [url('b', 'https://b.com/'), url('js', 'javascript:1')] }] }, other: { type: 'folder', name: 'Other', children: [url('c', 'http://c.com/')] } } });
+  assert.deepEqual(got.map((x) => [x.url, x.folder]), [['https://a.com/', ''], ['https://b.com/', 'Okul'], ['http://c.com/', '']]);
+  assert.equal(new Date(got[0].t).getUTCFullYear(), 2022);
+  for (const x of [null, {}, { roots: null }, { roots: { a: 5, b: { children: 'x' } } }]) assert.deepEqual(L.chromeMarks(x), []);
+});

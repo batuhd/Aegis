@@ -36,18 +36,18 @@ Aegis, Windows için Chromium tabanlı bir web tarayıcısı. Şifreyle açılı
 - Bildirilmiş dolandırıcılık sitelerinde, bilinen adlara benzetilmiş adreslerde ve HTTPS'i olmayan sitelerde önce sorar. Denetim bilgisayarında yapılır, girdiğin adres kimseye gönderilmez.
 - Bağlantılardaki izleyici ekleri (utm, fbclid, igsh) siler, t.co gibi aracı adresleri atlar, çerez pencerelerini senin yerine reddeder.
 - Unutan sekme: çerezleri yalnızca bellekte durur, sekme kapanınca gider.
-- Penceresi ekran görüntülerinde ve ekran paylaşımında görünmez. Kendin görüntü alacaksan Ayarlar > Güvenlik'ten kapat.
+- Penceresi ekran görüntülerinde ve ekran paylaşımında görünmez. Kendin görüntü alacaksan Ayarlar > Gizlilik'ten kapat.
 - İsteğe bağlı: şifreli DNS, siteye özel proxy ya da Tor, parmak izi koruması, yerel ağ kalkanı, siteyi yakma ve panik düğmesi.
 
 **Sekmeler**
 
 - Dört sayfaya kadar yan yana açar: sekmeyi sayfanın üstüne sürükle, çıkan düzenlerden birine bırak.
-- Sekmeler üstte ya da yanda durur, çalışma alanlarına ayrılır. Uzun süre bakmadıkların arşive kalkar.
+- Sekmeler üstte, yanda ya da dar bir çubukta durur, çalışma alanlarına ayrılır. Yandayken çerçeve açık alanın renginden biraz alır. Uzun süre bakmadıkların arşive kalkar.
 - Alt'a basıp bir bağlantıya tıklarsan sayfayı açmadan önizler.
 - Yarım kalan form, sekme çökse ya da kapansa da geri gelir. Şifre ve kart alanları kaydedilmez.
 - Sekmeleri gruplar, sabitler, üstünde durunca önizleme gösterir.
 - Kaldığın yerden devam eder. Kullanmadığın sekmeleri uyutup belleği boşaltır.
-- Yeni sekmede Google ya da Aegis'in kendi sayfası açılır. Yukarıdaki güller ikincisinde, Ayarlar > Genel'den seçilir. Renkleri saate ve mevsime göre değişir.
+- Yeni sekmede arama motorun (Google, DuckDuckGo, Brave Search ya da Bing) ya da Aegis'in kendi sayfası açılır. Yukarıdaki güller ikincisinde, Ayarlar > Genel'den seçilir. Renkleri saate ve mevsime göre değişir.
 
 **Yanında gelenler**
 
@@ -56,7 +56,7 @@ Aegis, Windows için Chromium tabanlı bir web tarayıcısı. Şifreyle açılı
 - Sayfa araçları: öğe gizleme, tam sayfa ekran görüntüsü, yüzen video, temiz kopyalama, bir sayfanın seçtiğin kısmı değişince haber verme.
 - Site paneli: bir sitenin izinleri, çerezleri, sesi, JavaScript'i ve engellemesi adres çubuğundaki tek düğmede.
 - Sekmelerin bellek ve işlemci kullanımını gösteren görev yöneticisi.
-- Yer imleri, geçmiş ve ayarlar için şifreli yedek.
+- Yer imleri, geçmiş ve ayarlar için şifreli yedek. Chrome, Edge ve Brave'deki yer imlerini de alır.
 - Çerez düzenleyici ve sekmenin sesini %600'e kadar açan ses yükseltici. Ayarlar > Eklentiler'den açılır.
 - RSS okuyucu.
 - Chrome Web Mağazası'ndan eklenti kurma.
