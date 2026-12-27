@@ -16,7 +16,7 @@ Aegis is a Chromium-based web browser for Windows. It opens with a password. It 
 
 There is no account to create, and your data stays on your computer.
 
-**Contents:** [What it does](#what-it-does) | [Installation](#installation) | [How it works](#how-it-works) | [Good to know](#good-to-know) | [Development](#development) | [Thanks](#thanks)
+**Contents:** [What it does](#what-it-does) | [Installation](#installation) | [How it works](#how-it-works) | [Good to know](#good-to-know) | [Development](#development) | [License](#license) | [Thanks](#thanks)
 
 ## What it does
 
@@ -274,6 +274,10 @@ node --test
 ```
 
 To report a bug or suggest something, use the [Issues](https://github.com/batuhd/Aegis/issues) page. Code comments are in Turkish.
+
+## License
+
+Aegis is released under the [MIT License](LICENSE): fork it, change it, use it in your own project. Just keep the license text and the copyright line. `vendor/bergamot-translator.js` belongs to Mozilla and comes under MPL 2.0.
 
 ## Thanks
 

@@ -16,7 +16,7 @@ Aegis, Windows için Chromium tabanlı bir web tarayıcısı. Şifreyle açılı
 
 Hesap açman gerekmez, verilerin bilgisayarında kalır.
 
-**İçindekiler:** [Neler yapar](#neler-yapar) | [Kurulum](#kurulum) | [Nasıl çalışır](#nasıl-çalışır) | [Bilmen gerekenler](#bilmen-gerekenler) | [Geliştirme](#geliştirme) | [Teşekkür](#teşekkür)
+**İçindekiler:** [Neler yapar](#neler-yapar) | [Kurulum](#kurulum) | [Nasıl çalışır](#nasıl-çalışır) | [Bilmen gerekenler](#bilmen-gerekenler) | [Geliştirme](#geliştirme) | [Lisans](#lisans) | [Teşekkür](#teşekkür)
 
 ## Neler yapar
 
@@ -272,6 +272,10 @@ node --test
 ```
 
 Hata bildirmek ya da bir şey önermek için [Issues](https://github.com/batuhd/Aegis/issues) sayfasını kullan.
+
+## Lisans
+
+Aegis [MIT lisansıyla](LICENSE) dağıtılır: çatallayabilir, değiştirebilir, kendi projende kullanabilirsin. Lisans metnini ve telif satırını koruman yeterli. `vendor/bergamot-translator.js` Mozilla'nındır ve MPL 2.0 ile gelir.
 
 ## Teşekkür
 
