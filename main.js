@@ -148,7 +148,11 @@ const target = (url, s) => new Promise((done) => {
   r.setHeader('User-Agent', 'curl/8'); // tarayıcıya yönlendirme yerine betikli sayfa veriyorlar
   r.on('redirect', (_c, _m, to) => end(isWeb(to) ? to : '')).on('response', () => end('')).on('error', () => end('')).end();
 });
-const hasHttps = async (url, s) => { try { const r = await s.fetch(url.replace(/^http:/i, 'https:'), { method: 'HEAD', credentials: 'omit', signal: AbortSignal.timeout(3000) }); return /^https:/i.test(r.url) && r.status !== 404 && r.status < 500; } catch { return false; } };
+// Şifreli sürüm çalışıyor mu; yönlendirmeler izlenir, şifresize geri dönüyorsa çalışmıyor sayılır
+const hasHttps = (url, s) => new Promise((done) => {
+  const r = net.request({ method: 'HEAD', url: url.replace(/^http:/i, 'https:'), session: s, redirect: 'manual', credentials: 'omit' }), end = (v) => { clearTimeout(late); done(v); r.abort(); }, late = setTimeout(() => end(false), 3000);
+  r.on('redirect', (_c, _m, to) => (/^https:/i.test(to) ? r.followRedirect() : end(false))).on('response', (x) => end(x.statusCode !== 404 && x.statusCode < 500)).on('error', () => end(false)).end();
+});
 async function gate(d, s) {
   const t = byId(d.webContentsId);
   if (!t || !isWeb(d.url)) return {};
@@ -169,10 +173,12 @@ async function gate(d, s) {
       okSites.add(host);
     }
   }
-  if (settings.httpWarn && u.protocol === 'http:' && !links.isLocal(host) && !host.endsWith('.onion') && !okSites.has('http:' + host)) {
-    if (d.method === 'GET' && await hasHttps(d.url, s)) return { redirectURL: d.url.replace(/^http:/i, 'https:') };
+  if (settings.httpWarn && u.protocol === 'http:' && !links.isLocal(host) && !host.endsWith('.onion') && !okSites.has('http:' + siteOf(d.url))) {
+    const safe = d.url.replace(/^http:/i, 'https:');
+    // Şifreli sayfa betikle şifresize yolluyorsa yeniden yükseltmek sonsuz döngü olur
+    if (d.method === 'GET' && t.view.webContents.getURL() !== safe && await hasHttps(d.url, s)) return { redirectURL: safe };
     if (!(await ask({ title: tr('Bu site HTTPS değil, girmek istediğine emin misin?'), lines: [host], note: tr('Bağlantı şifresiz: aradakiler ne yaptığını görebilir ve sayfayı değiştirebilir.'), yes: tr('Yine de gir') }))) return stop();
-    okSites.add('http:' + host);
+    okSites.add('http:' + siteOf(d.url));
   }
   return {};
 }
@@ -1739,7 +1745,7 @@ function comboOf(i) {
 }
 // Ayarlar'da yeni kısayol bekleniyor: basılan ilk birleşim buraya gider
 let catching = null;
-const RESERVED = /^(Shift\+)?[^+]$|^\+$|^Ctrl\+([ACVXZY]|\d|Enter)$|^(Shift\+)?(Tab|Enter|Backspace|Delete|Space|Home|End|Insert|Page\w+|Arrow\w+)$|^Alt\+(F4|Tab)$/;
+const RESERVED = /^Ctrl\+Alt\+|^(Shift\+)?[^+]$|^\+$|^Ctrl\+([ACVXZY]|\d|Enter)$|^(Shift\+)?(Tab|Enter|Backspace|Delete|Space|Home|End|Insert|Page\w+|Arrow\w+)$|^Alt\+(F4|Tab)$/;
 function catchKey(id) {
   catching?.('');
   if (!Object.hasOwn(KEYS, id)) return null;
@@ -1770,9 +1776,9 @@ function hotkey(e, i) {
   if (i.type === 'keyUp' && i.key === 'Control') endCycle();
   if (!unlocked || i.type !== 'keyDown') return;
   const c = i.control || i.meta;
-  if (c && i.alt) return; // AltGr = Ctrl+Alt; Türkçe klavyede @, €, { yazmayı bozmasın
   const combo = comboOf(i);
   if (catching) { e.preventDefault(); if (combo) catching(combo); return; }
+  if (c && i.alt) return; // AltGr = Ctrl+Alt; Türkçe klavyede @, €, { yazmayı bozmasın
   if (i.key === 'Escape') { if (peek) { e.preventDefault(); peekDo('close'); } else if (active()?.loading) active().view.webContents.stop(); return; }
   const cmd = KEYS[keyMap.get(combo)];
   let run = cmd && (!cmd.when || cmd.when()) && cmd.run;
@@ -2762,8 +2768,8 @@ app.whenReady().then(() => {
     for (const t of visible()) {
       try {
         const b = t.view.getBounds();
-        const img = await t.view.webContents.capturePage();
-        if (!img.isEmpty() && b.width > 0) out.push({ ...b, src: 'data:image/jpeg;base64,' + img.resize({ width: b.width }).toJPEG(70).toString('base64') });
+        const img = await within(t.view.webContents.capturePage(), 400); // hiç çizilmemiş sayfada yanıt gelmez, menü ve sorular onu beklemesin
+        if (img && !img.isEmpty() && b.width > 0) out.push({ ...b, src: 'data:image/jpeg;base64,' + img.resize({ width: b.width }).toJPEG(70).toString('base64') });
       } catch {}
     }
     return out;

@@ -77,7 +77,7 @@ const unpip = call(() => { if (document.pictureInPictureElement) document.exitPi
 // Paragraflar, içlerindeki bağlantı gibi öğeler numaralı boş etiketlere dönüştürülüp gönderilir; gelen çeviride etiketlerin yerine sayfanın kendi öğeleri konur.
 // Sayfaya HTML yazılmaz: çeviriden yalnızca metin ve sıra alınır.
 const collect = call(() => {
-  const SKIP = 'script,style,noscript,code,pre,textarea,input,select,svg,math,canvas,video,audio,iframe,[contenteditable=true],[translate=no],.notranslate';
+  const SKIP = 'script,style,noscript,sup,.IPA,code,pre,textarea,input,select,svg,math,canvas,video,audio,iframe,[contenteditable=true],[translate=no],.notranslate';
   const inline = (e) => /^(inline|contents|ruby|none)/.test(getComputedStyle(e).display), esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const blocks = window.__aegisText = [], out = [];
   const pack = (n, kids) => [...n.childNodes].map((c) => {
